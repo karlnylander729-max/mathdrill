@@ -34,7 +34,7 @@
 <script>
 const CONFIG = {
   conceptCoverage: 'full',   // 'pilot': only some types have a concept; 'full': every TYPES id must (self-test enforced)
-  currentWeek: { la: 6, calc: 7, seq: 7, logic: 6, basics: 4 },   // per course: courses move at different speeds
+  currentWeek: { la: 9, calc: 7, seq: 7, logic: 6, basics: 4 },   // per course: courses move at different speeds
   categories: {
     la:    { label: 'Linear algebra',       weight: 1 },
     calc:  { label: 'Calculus',             weight: 1.2 },
@@ -46,19 +46,16 @@ const CONFIG = {
   // Types marked hub: false appear only here (not in the main round, not in the overall rating).
   drills: [
     // Class-test drills: every drillable type on the test. `ends` (local time) is when the test is over; until then the soonest one is the home focus. Delete after the test.
-    // Calc CT2: 4 STACK questions × 25, 30 min. Both mocks (taken 2026-11-21): Q1–Q3 limits (finite / infinite / DNE + value,
-    // one may be a continuity constant), Q4 derivative MCQ. Weeks 4–6 only; nothing from week 7. ~70% limits to match.
-    { id: 'ct2-calc', name: 'Calculus Class Test 2', ends: '2026-11-25T09:50', when: 'Wed 25 Nov, 09:00', types: [
-      'calc-lim-inf', 'calc-limexp', 'calc-lim-cancel', 'calc-lim-std',          // the four limit shapes the mocks used
-      'calc-squeeze', 'calc-limtrick', 'calc-onesided', 'calc-liminfty', 'calc-growth',
-      'calc-piecewise', 'calc-contcheck',                                         // continuity constant
-      'calc-quotsym', 'calc-chain2', 'calc-dchain', 'calc-dprod'] },              // Q4: derivative as a formula
-    // S&S CT2: 4 MCQ, +5/−1, the same four slots in 2023-24, 2024-25, 2025-26. Time assumed 10:00 like CT1.
-    { id: 'ct2-seq', name: 'S&S Class Test 2', ends: '2026-11-25T11:00', when: 'Wed 25 Nov, 10:00 (time assumed)', types: [
-      'seq-epscons',                                                    // Q1: what aₙ → ℓ guarantees
-      'seq-implic', 'seq-bddseq', 'seq-convdiv',                        // Q2: convergent / bounded / divergent implications
-      'seq-domexp', 'seq-ratlim', 'seq-growth', 'seq-boundlim', 'seq-rootlim',   // Q3: dominant-term limit
-      'seq-altset', 'seq-supinf', 'seq-maxmin'] },                      // Q4: sup / inf / min / membership of a (−1)ⁿ set
+    // LA CT2 (KEATS: 09 Dec 09:00–10:00, short online quiz like the weekly quizzes). Past CT2 2023/24–2025/26 (Karl took all three
+    // on 10 Nov): 4 questions × 5 marks, the same four slots every year. Select-all questions score all or nothing; single choice +5/−1.
+    // Karl's results: Q1 1/3, Q2 2.4/3, Q3 0/3, Q4 0.8/3, so the boosts. Weeks 7–8 types ride along in case this year's scope is later.
+    { id: 'ct2-la', name: 'LA Class Test 2', ends: '2026-12-09T10:00', when: 'Wed 9 Dec, 09:00', types: [
+      'la-indep', 'la-basis', 'la-subbasis', 'la-depc', 'la-dimcond',   // Q1: independence, bases, basis of a subspace
+      'la-linmap',                                                      // Q2: which maps are linear (select all)
+      'la-polycol', 'la-matpoly', 'la-matT',                            // Q3: matrix of T on P₂ in {1, t, t²}
+      'la-consist', 'la-soltype', 'la-solcount', 'la-freevars',         // Q4: consistency, number of solutions
+      'la-ranknull', 'la-kernel', 'la-coords'],                         // weeks 7–8, in case
+      boost: { 'la-polycol': 4, 'la-matpoly': 3, 'la-subbasis': 2, 'la-solcount': 2, 'la-indep': 2, 'la-consist': 2 } },
     { id: 'matmul',      name: 'Matrix multiplication', types: ['la-rowcol', 'la-entry', 'la-product', 'la-product23', 'la-Av', 'la-size'] },
     { id: 'rowred',      name: 'Row reduction',         types: ['la-rowop', 'la-elimk', 'la-elementary', 'la-soltype'] },
     { id: 'subspaces',   name: 'Subspaces & span',      types: ['la-subspace', 'la-inspan', 'la-indep', 'la-basis'] },
@@ -127,13 +124,6 @@ const CONFIG = {
     { name: 'Combo day', comboStep: 0.15 },
   ],
 };
-// Final push (Karl, 2026-11-24): both Class Test 2 drills in one round, home focus until the calculus test starts.
-// After 09:00 the home falls back to the soonest single test: calculus until 09:50, then S&S.
-{ const by = id => CONFIG.drills.find(d => d.id === id);
-  // boost from the 2026-11-24 20:41 round: S&S slots 1–2 missed (0/2, half the S&S marks), 1 − cos limit missed, one-sided and g/xⁿ slow
-  CONFIG.drills.unshift({ id: 'ct2-both', name: 'Final push: both tests', ends: '2026-11-25T09:00', when: 'Wed 25 Nov, calculus 09:00, S&S 10:00', focus: true,
-                          types: [...by('ct2-calc').types, ...by('ct2-seq').types],
-                          boost: { 'seq-epscons': 4, 'seq-implic': 4, 'calc-lim-std': 3, 'calc-onesided': 2, 'calc-quotsym': 2 } }); }
 
 const TYPES = [
   // ---------- Linear algebra ----------
@@ -286,6 +276,11 @@ const TYPES = [
   }},
   { id: 'la-indep', name: 'Linearly independent?', par: 6, cat: 'la', week: 5, weight: 1, gen() {
     const q = balanced(() => {
+      if (Math.random() < 0.45) {   // past CT2 2023/24 Q1: three or four vectors in R³ (four are always dependent)
+        const u = vec(3, -2, 2), v = vec(3, -2, 2), w = Math.random() < 0.4 ? u.map((x, i) => nz(-2, 2) * x + ri(-1, 1) * v[i]) : vec(3, -2, 2);
+        const vs = Math.random() < 0.25 ? [u, v, w, vec(3, -2, 2)] : [u, v, w];
+        return vs.some(isZero) ? null : { q: T`Linearly independent? $\ ${vs.map(colv).join(',\\ ')}$`, a: vs.length === 3 && det3(vs) !== 0 };
+      }
       const dim = pick([2, 3]), u = vec(dim, -4, 4), dep = Math.random() < 0.5, k = nz(-3, 3);
       const v = dep ? u.map(x => k * x) : vec(dim, -4, 4);
       if (isZero(u) || isZero(v)) return null;
@@ -306,7 +301,34 @@ const TYPES = [
     }, x => x.a);
     return q && { ...q, kind: 'bool', labels: ['Yes', 'No'] };
   }},
-  { id: 'la-det2', name: '2×2 determinant', par: 5, cat: 'la', week: 10, weight: 1, gen() {
+  { id: 'la-subbasis', name: 'Basis of a subspace of R⁴?', par: 15, cat: 'la', week: 5, weight: 1, gen() {
+    // Past CT2 2025/26 Q1: S = {(x,y,z,w) : x − y = 0, w = 0}. Here x = py, w = qz, so dim S = 2 with basis (p,1,0,0), (0,0,1,q)
+    const p = pick([1, 1, -1, 2]), q = pick([0, 0, 1, -2]), b1 = [p, 1, 0, 0], b2 = [0, 0, 1, q];
+    const eqs = [poly([[1, 'x'], [-p, 'y']]) + ' = 0', q ? T`w = ${poly([[q, 'z']])}` : 'w = 0'].join(T`,\ `);
+    const comb = (a, b) => b1.map((x, i) => a * x + b * b2[i]), tup = v => `(${v.join(', ')})`;
+    const q1 = balanced(() => {
+      const [a, b, c, d] = [ri(-2, 2), ri(-2, 2), ri(-2, 2), ri(-2, 2)], u = comb(a, b), v = comb(c, d);
+      if (isZero(u) || isZero(v)) return null;
+      const form = pick(['pair', 'pair', 'one', 'three', 'outside']);
+      if (form === 'pair') return { vs: [u, v], a: a * d - b * c !== 0 };   // two vectors of S: a basis iff independent
+      if (form === 'one') return { vs: [u], a: false };                     // dim S = 2: one vector cannot span
+      if (form === 'three') return { vs: [u, v, comb(ri(-2, 2), ri(-2, 2))], a: false };   // three vectors in a 2-dim space are dependent
+      const out = [...u]; out[pick([0, 3])] += nz(-2, 2);                   // break an equation: not in S
+      return { vs: [out, v], a: false };
+    }, x => x.a);
+    return q1 && { q: T`$S = \{(x,y,z,w) \in \mathbb R^4 : ${eqs}\}$. Basis of $S$? $\ ${q1.vs.map(tup).join(',\\ ')}$`, a: q1.a, kind: 'bool', labels: ['Yes', 'No'] };
+  }},
+  { id: 'la-solcount', name: 'How many solutions can Ax = b have?', par: 10, cat: 'la', week: 3, weight: 1, gen() {
+    // Past CT2 2025/26 Q4: A is 4×3 in echelon form with 3 pivots. Rank r, m rows, n columns:
+    // none possible iff r < m (a zero row meets a non-zero b entry); unique iff r = n; infinitely many iff r < n
+    return balanced(() => {
+      const m = ri(2, 4), n = ri(2, 4), r = ri(1, Math.min(m, n));
+      const A = Array.from({ length: m }, (_, i) => Array.from({ length: n }, (_, j) => i >= r || j < i ? 0 : j === i ? nz(-3, 5) : ri(-3, 3)));
+      const [ask, a] = pick([['no solutions', r < m], ['exactly one solution', r === n], ['infinitely many solutions', r < n]]);
+      return { q: T`$A = ${matTeX(A)}$. Can $A\mathbf x = \mathbf b$ have ${ask} for some $\mathbf b$?`, a, kind: 'bool', labels: ['Yes', 'No'] };
+    }, x => x.a);
+  }},
+  { id: 'la-det2', name: '2×2 determinant', par: 5, cat: 'la', week: 9, weight: 1, gen() {
     const A = mat(2, 2, -6, 6), d = A[0][0] * A[1][1] - A[0][1] * A[1][0];
     if (d === 0) return null;
     return { q: T`$\det${matTeX(A)}$`, a: String(d), kind: 'num' };
@@ -1073,6 +1095,15 @@ const TYPES = [
     if (isZero(M.flat())) return null;
     return { q: T`$T:P_2\to P_${to}$, $\ ${tex}$. Matrix of $T$ in the monomial basis $${basis}$`, a: M, kind: 'mat', show: matTeX(M) };
   }},
+  { id: 'la-polycol', name: 'One column: T(tʲ) in 1, t, t²', par: 15, cat: 'la', week: 7, weight: 1, gen() {
+    // The step every past CT2 Q3 turns on (missed 2023/24, 2024/25, 2025/26): column j of [T] = coordinates of T(tʲ)
+    const m = pick(LA_POLY_MAPS)(), j = pick([1, 2, 2]);
+    if (m.to !== 2) return null;
+    const v = m.img(j), tj = j === 1 ? 't' : 't^2';
+    if (isZero(v)) return null;
+    return { q: T`$T:P_2\to P_2$, $\ ${m.tex}$. Column ${j + 1} of $[T]$: the coordinates of $T(${tj})$ in $\{1, t, t^2\}$`, a: v, kind: 'vec', show: colv(v),
+             hint: 'coefficients of 1, t, t², e.g. 4,-4,1' };
+  }},
   { id: 'la-ranknull', name: 'Rank–nullity count', par: 10, cat: 'la', week: 8, weight: 1, gen() {
     const n = ri(2, 12), m = ri(2, 12), r = ri(1, Math.min(m, n)), map = T`A:\mathbb R^{${n}}\to\mathbb R^{${m}}`;
     const [given, ask, ans] = pick([[T`r(A) = ${r}`, T`n(A)`, n - r], [T`n(A) = ${n - r}`, T`r(A)`, r],
@@ -1099,7 +1130,7 @@ const TYPES = [
     const g = k.reduce((s, x) => gcd(s, x), 0), kk = k.map(x => x / g + 0);
     return { q: T`A nonzero vector in $\operatorname{Ker} A$, $\ A = ${matTeX(M)}$`, a: kk, kind: 'vec', parallel: true, show: colv(kk) };
   }},
-  { id: 'la-coords', name: 'Coordinates in a basis', par: 25, cat: 'la', week: 9, weight: 1, gen() {
+  { id: 'la-coords', name: 'Coordinates in a basis', par: 25, cat: 'la', week: 7, weight: 1, gen() {
     const f1 = vec(2, -3, 3), f2 = vec(2, -3, 3), al = ri(-4, 4), be = ri(-4, 4);
     if (LA_det2([f1, f2]) === 0 || (!al && !be)) return null;
     const v = f1.map((x, i) => al * x + be * f2[i]);
@@ -1107,19 +1138,19 @@ const TYPES = [
     const P = x => poly([[x[0], ''], [x[1], 't']]);
     return { q: T`$[f]_F$ for $f(t) = ${P(v)}$, $\ F = \{${P(f1)},\ ${P(f2)}\}$ (a basis of $P_1$)`, a: [al, be], kind: 'vec', show: colv([al, be]) };
   }},
-  { id: 'la-transition', name: 'Transition matrix', par: 25, cat: 'la', week: 9, weight: 1, gen() {
+  { id: 'la-transition', name: 'Transition matrix', par: 25, cat: 'la', week: 7, weight: 1, gen() {
     const F = LA_smallDet2(-3, 3, [1, -1, 2, -2]);
     if (!F || F.flat().filter(x => x === 0).length > 1) return null;
     const [f1, f2] = LA_T(F), toF = Math.random() < 0.5, [x, y] = toF ? ['E', 'F'] : ['F', 'E'], inv = LA_inv2(F);
     return { q: T`$E$ = standard basis, $F = \left\{${colv(f1)}, ${colv(f2)}\right\}$. Transition matrix $[I]_{${x}${y}}$ from $${x}$ to $${y}$, so $[\mathbf v]_${y} = [I]_{${x}${y}}[\mathbf v]_${x}$`,
              a: toF ? inv.a : F, kind: 'mat', show: toF ? inv.show : matTeX(F) };
   }},
-  { id: 'la-cof3', name: '3×3 cofactor', par: 15, cat: 'la', week: 10, weight: 1, gen() {
+  { id: 'la-cof3', name: '3×3 cofactor', par: 15, cat: 'la', week: 9, weight: 1, gen() {
     const A = mat(3, 3, -4, 4), i = ri(0, 2), j = ri(0, 2), m = LA_minor(A, i, j);
     if (m === 0 || ((i + j) % 2 === 0 && Math.random() < 0.5)) return null;   // favour the minus-sign positions
     return { q: T`$C_{${i + 1}${j + 1}}(A)$, $\ A = ${matTeX(A)}$`, a: String(LA_cof(A, i, j)), kind: 'num' };
   }},
-  { id: 'la-det3', name: '3×3 determinant', par: 20, cat: 'la', week: 10, weight: 1, gen() {
+  { id: 'la-det3', name: '3×3 determinant', par: 20, cat: 'la', week: 9, weight: 1, gen() {
     const form = pick(['row', 'tri', 'dep']);
     let A = mat(3, 3, -5, 5);
     if (form === 'row') { const r = ri(0, 2), keep = ri(0, 2); A[r] = A[r].map((x, j) => j === keep ? nz(-5, 5) : 0); }
@@ -1129,7 +1160,7 @@ const TYPES = [
     if (A.some(isZero) || A.flat().some(x => Math.abs(x) > 9)) return null;
     return { q: T`$\det${matTeX(A)}$`, a: String(det3(A)), kind: 'num' };
   }},
-  { id: 'la-invcof', name: 'Inverse entry by cofactors', par: 45, cat: 'la', week: 10, weight: 1, gen() {
+  { id: 'la-invcof', name: 'Inverse entry by cofactors', par: 45, cat: 'la', week: 9, weight: 1, gen() {
     const A = LA_smallDet3();
     if (!A) return null;
     const i = ri(0, 2), j = ri(0, 2), c = LA_cof(A, j, i);   // a_ij = C_ji(A) / det A
@@ -1137,19 +1168,19 @@ const TYPES = [
     const v = frac(c, det3(A));
     return { q: T`$A = ${matTeX(A)}$, $\ A^{-1} = (a_{ij})$. $\ a_{${i + 1}${j + 1}} = ?$`, a: v.s, show: v.tex, kind: 'num', hint: 'exact value, e.g. -3/2' };
   }},
-  { id: 'la-inv2', name: '2×2 inverse', par: 20, cat: 'la', week: 10, weight: 1, gen() {
+  { id: 'la-inv2', name: '2×2 inverse', par: 20, cat: 'la', week: 9, weight: 1, gen() {
     const A = LA_smallDet2(-5, 5, [1, -1, 2, -2]);
     if (!A || A.flat().filter(x => x === 0).length > 1) return null;
     const { a, show } = LA_inv2(A);
     return { q: T`$${matTeX(A)}^{-1}$`, a, show, kind: 'mat', hint: 'rows separated by ; fractions allowed, e.g. 1/2,-1;0,3' };
   }},
-  { id: 'la-detrowops', name: 'Determinant after row operations', par: 20, cat: 'la', week: 10, weight: 1, gen() {
+  { id: 'la-detrowops', name: 'Determinant after row operations', par: 20, cat: 'la', week: 9, weight: 1, gen() {
     const n = ri(3, 5), { steps, f } = LA_rowOps(n), d = nz(-4, 4), back = Math.random() < 0.6;
     const q = back ? T`$A$ is $${n}\times${n}$. Apply in order: ${steps}. The result has determinant $${f * d}$. $\ \det A = ?$`
       : T`$A$ is $${n}\times${n}$ with $\det A = ${d}$. Apply in order: ${steps}. Determinant of the result?`;
     return { q, a: String(back ? d : f * d), kind: 'num' };
   }},
-  { id: 'la-detrules', name: 'Determinant rules', par: 12, cat: 'la', week: 10, weight: 1, gen() {
+  { id: 'la-detrules', name: 'Determinant rules', par: 12, cat: 'la', week: 9, weight: 1, gen() {
     const n = ri(2, 4), k = pick([2, 3, -2, -3]), d = nz(-3, 3), e = nz(-3, 3), [tex, p, q] = pick(LA_DET_RULES)(n, k, d, e), v = frac(p, q);
     return { q: T`$A, B$ are $${n}\times${n}$, $\det A = ${d}$, $\det B = ${e}$. $\ ${tex} = ?$`, a: v.s, show: v.tex, kind: 'num' };
   }},
@@ -1772,7 +1803,7 @@ const CONCEPTS = [
     originText: String.raw`Built from row operations and the product rule: row $i$ of $BA$ combines the rows of $A$, weighted by row $i$ of $B$ (§3.1). Feeds: inverses by elimination, and determinants of products.` },
   { id: 'echelon-solutions', name: 'Solutions from echelon form', cat: 'la', week: 3,
     source: 'Week2 - Linear equations I.pdf Def 2.8 p. 8 (echelon form, pivots), Remarks 2.10–2.11 p. 9 (free variables); Week3 - Linear equations II.pdf Prop 3.3 p. 2 (inconsistent iff a pivot in the last column); May 2025 Exam.pdf A10; May 2026 - Main.pdf A9',
-    types: ['la-soltype', 'la-freevars', 'la-consist'], origin: ['row-operations'], feeds: ['span-membership'],
+    types: ['la-soltype', 'la-freevars', 'la-consist', 'la-solcount'], origin: ['row-operations'], feeds: ['span-membership'],
     picture: { template: 'matrixGrid', params: { M: [[2, 1, 3, 4], [0, 1, -1, 2], [0, 0, 0, 5]], col: 3 },
       caption: 'Last row reads 0 = 5: a pivot in the last column, so no solution. With 0 there instead, column 3 is free.',
       alt: 'An echelon-form augmented matrix whose last column is highlighted. Its last row is 0 0 0 | 5, which says 0 = 5.' },
@@ -1804,7 +1835,7 @@ const CONCEPTS = [
     originText: String.raw`Built from span: dependent means one vector already lies in the span of the others (Prop 5.10). Feeds: bases, where independence gives unique coordinates (Prop 5.12).` },
   { id: 'basis-dimension', name: 'Basis and dimension of Rⁿ', cat: 'la', week: 5,
     source: 'Week5 - Bases and dimension.pdf Def 5.1 p. 1, Prop 5.15(c) p. 6, Thm 5.19 and Def 5.20 p. 8, Example 5.21 p. 8 (dim Fⁿ = n, dim Pₙ = n + 1), Prop 5.22 p. 9; May 2026 - Main.pdf A7; May 2025 Exam.pdf A8',
-    types: ['la-basis', 'la-dimnamed', 'la-dimcond', 'la-dimmat'], origin: ['linear-independence', 'subspace-test'], feeds: ['rank-nullity', 'coordinates-basis', 'diagonalisability'],
+    types: ['la-basis', 'la-dimnamed', 'la-dimcond', 'la-dimmat', 'la-subbasis'], origin: ['linear-independence', 'subspace-test'], feeds: ['rank-nullity', 'coordinates-basis', 'diagonalisability'],
     picture: { template: 'vectors2d', params: { vecs: [[2, 1], [-1, 2], [1, 3]] },
       caption: 'a, b are off one line: a basis of ℝ². c = a + b adds nothing: three vectors in ℝ² are dependent.',
       alt: 'Three arrows in the plane: a = (2, 1), b = (−1, 2) and c = a + b = (1, 3). Two of them form a basis, all three are dependent.' },
@@ -1820,7 +1851,7 @@ const CONCEPTS = [
     originText: String.raw`Built from linear combinations: $T$ is linear exactly when $T(\alpha\mathbf u + \beta\mathbf v) = \alpha T\mathbf u + \beta T\mathbf v$ (Def 3.0.1, (1')). Feeds: the matrix of a map, which needs $T$ on a basis only.` },
   { id: 'matrix-of-map', name: 'Matrix of a linear map', cat: 'la', week: 7,
     source: 'LAG - Notes 2025-26.pdf §3.0.2 p. 62 (a linear map is determined by a basis), §3.2.1 Example 3.2.4 pp. 65–66 (columns are T(eₖ)), §3.2.2 p. 68 (columns are [T(eₖ)]_F), Example 3.2.6 p. 68 (D on P₃); May 2026 - Main.pdf A8',
-    types: ['la-matT', 'la-matpoly'], origin: ['linear-map-test', 'matrix-product-entry'], feeds: ['rank-nullity', 'coordinates-basis', 'det-2x2-rules', 'eigenvalues-eigenvectors'],
+    types: ['la-matT', 'la-matpoly', 'la-polycol'], origin: ['linear-map-test', 'matrix-product-entry'], feeds: ['rank-nullity', 'coordinates-basis', 'det-2x2-rules', 'eigenvalues-eigenvectors'],
     picture: { template: 'unitSquare', params: { M: [[3, 1], [1, -1]] },
       caption: 'T(x, y) = (3x + y, x − y). Its columns are T(e₁) = (3, 1) and T(e₂) = (1, −1). Drag the tips.',
       alt: 'The unit square and its image under the matrix [[3, 1], [1, −1]]. The arrows are T(e₁) and T(e₂), the columns of the matrix.' },
@@ -3173,6 +3204,12 @@ const LA_POLY_MAPS = [
   () => ({ tex: T`Tf(t) = t\,f(t)`, to: 3, img: j => [0, 1, 2, 3].map(i => i === j + 1 ? 1 : 0) }),
   () => { const k = nz(-3, 3);
     return { tex: T`Tf(t) = (${poly([[1, 't'], [k, '']])})f'(t)`, to: 2, img: j => [0, 1, 2].map(i => (i === j ? j : 0) + (i === j - 1 ? k * j : 0)) }; },
+  // Past CT2 2025/26 Q3: f(2 − t). T(tʲ) = (a + ct)ʲ: 1 → 1, t → a + ct, t² → a² + 2act + c²t²
+  () => { const a = nz(-3, 3), c = pick([-1, -1, 2, -2]);
+    return { tex: T`Tf(t) = f(${poly([[a, ''], [c, 't']])})`, to: 2, img: j => [[1, 0, 0], [a, c, 0], [a * a, 2 * a * c, c * c]][j] }; },
+  // Past CT2 2024/25 Q3: 2f'' + f' − f. T(1) = γ, T(t) = β + γt, T(t²) = 2α + 2βt + γt²
+  () => { const al = nz(-3, 3), be = nz(-3, 3), ga = nz(-3, 3);
+    return { tex: T`Tf(t) = ${poly([[al, "f''(t)"], [be, "f'(t)"], [ga, 'f(t)']])}`, to: 2, img: j => [[ga, 0, 0], [be, ga, 0], [2 * al, 2 * be, ga]][j] }; },
 ];
 // Does a linear map R^n -> R^m with this property exist? (Thm 4.4.8; May 2026 B14): (n, m) -> [tex, exists]
 const LA_EXISTS = [
@@ -3398,110 +3435,55 @@ const SS_SUPINF3 = [
 ];
 
 // ---- Learn first: per class-test drill, one page per question shape (routine, worked real question, trap) ----
-// Sources: calculus CT2 Mock 1 and Mock 2 (taken 2026-11-21); S&S class test 2 papers 2024-25 and 2025-26.
+// Sources: LA past class tests 2 (2023/24, 2024/25, 2025/26), read from Karl's KEATS reviews on 2026-12-04.
+// The calculus and S&S CT2 pages (Nov 2026) are in git history (commit 6a75335 and later) for the January exams.
 const LEARN = {
-  'ct2-calc': [
-    { name: 'Finite, infinite or none?', concept: 'one-sided-limits',
-      shape: T`Every limit question asks first: exists and finite, exists and infinite, or does not exist (10 of 25 marks). Then the value.`,
-      steps: [T`Find the value first. Then pick the label.`, T`A number: <b>finite</b>.`, T`$+\infty$ or $-\infty$: <b>exists and infinite</b>.`,
-              T`<b>Does not exist</b> only when the two sides disagree, or the function keeps oscillating ($\sin x$ as $x \to \infty$).`],
-      example: { from: 'standard', q: T`$\displaystyle\lim_{x\to 0}\frac{|x|}{x}$`, work: [T`Left: $-1$. Right: $+1$. The sides disagree.`, T`Does not exist. Leave the value blank.`] },
-      trap: T`$\infty$ is not "does not exist". In this course a limit of $\infty$ exists and is infinite.` },
-    { name: 'Rational function at ∞', concept: 'rational-limit-infinity',
-      shape: T`$\displaystyle\lim_{x\to\infty}\frac{\text{polynomial}}{\text{polynomial}}$`,
-      steps: [T`Find the highest power in the denominator.`, T`Divide every term by it. Each $c/x^k$ goes to 0.`,
-              T`Top degree lower: 0. Equal: ratio of leading coefficients. Higher: $\pm\infty$.`],
-      example: { from: 'Mock 1 Q1', q: T`$\displaystyle\lim_{x\to\infty}\frac{7x^3+2x^2+5}{2x^3+5x+3}$`,
-                 work: [T`$\dfrac{7+2x^{-1}+5x^{-3}}{2+5x^{-2}+3x^{-3}} \to \dfrac{7}{2}$`, 'Exists and finite: 7/2.'] },
-      trap: T`Big powers on both sides cancel. You typed $\infty$ here; equal degrees always give a number.` },
-    { name: 'Exponentials at ±∞', concept: 'rational-limit-infinity',
-      shape: T`$\displaystyle\lim_{y\to\pm\infty}\frac{a e^{2y}+b e^{y}+c}{d e^{2y}+f}$`,
-      steps: [T`Put $x = e^y$. Then $e^{2y} = x^2$.`, T`$y \to +\infty$ means $x \to \infty$: use the rational routine.`,
-              T`$y \to -\infty$ means $x \to 0^+$: put $x = 0$, so the constants decide.`],
-      example: { from: 'Mock 1 Q2', q: T`$\displaystyle\lim_{y\to-\infty}\frac{3e^{2y}+e^y+4}{5e^{2y}+7}$`,
-                 work: [T`$x = e^y \to 0^+$: $\ \dfrac{3x^2+x+4}{5x^2+7} \to \dfrac{4}{7}$`] },
-      trap: T`The $e^y$ terms vanish, not the whole fraction. You typed 0; the constants $4$ and $7$ remain.` },
-    { name: 'Factor and cancel', concept: 'factor-cancel-limit',
-      shape: T`$\displaystyle\lim_{x\to a}\frac{p(x)}{q(x)}$ where putting in $a$ gives $\frac00$`,
-      steps: [T`Put in $x = a$. A number: done.`, T`$\frac00$: factor top and bottom. Both contain $(x - a)$.`, T`Cancel $(x - a)$, then put in $a$.`,
-              T`Non-zero over 0: infinite or none. Check both sides.`],
-      example: { from: 'Mock 2 Q1', q: T`$\displaystyle\lim_{x\to2}\frac{x^2+x-6}{x^2-2x}$`,
-                 work: [T`$\dfrac{(x+3)(x-2)}{x(x-2)} = \dfrac{x+3}{x} \to \dfrac{5}{2}$`] },
-      trap: T`Factor the bottom too: $x^2 - 2x = x(x-2)$. You typed 1.` },
-    { name: 'Standard trig limits', concept: 'standard-limits',
-      shape: T`$\displaystyle\lim_{x\to0}$ of $\sin$, $\tan$, $\csc$ or $\cot$ of $ax$`,
-      steps: [T`Rewrite $\csc = \frac{1}{\sin}$ and $\cot = \frac{\cos}{\sin}$ first.`,
-              T`Use $\dfrac{\sin ax}{bx} \to \dfrac ab$ and $\dfrac{\tan ax}{bx} \to \dfrac ab$. So $\dfrac{\sin ax}{\sin bx} \to \dfrac ab$.`,
-              T`$\dfrac{1-\cos ax}{x^2} \to \dfrac{a^2}{2}$.`],
-      example: { from: 'Mock 2 Q3', q: T`$\displaystyle\lim_{x\to0}\frac{\csc 4x}{\csc x}$`,
-                 work: [T`$= \dfrac{\sin x}{\sin 4x} \to \dfrac14$`] },
-      trap: T`$\csc$ alone blows up, but the ratio is finite. Reciprocals flip the ratio. You typed $\infty$.` },
-    { name: 'Sandwich', concept: 'squeeze-theorem',
-      shape: T`A bounded part ($\sin$, $\cos$, $(-1)^n$) times something that goes to 0`,
-      steps: [T`Bound it: $-1 \le \sin x \le 1$.`, T`Divide by the positive part: $-\frac{1}{x^4} \le \frac{\sin x}{x^4} \le \frac{1}{x^4}$.`,
-              T`Both bounds go to 0, so the limit is 0.`],
-      example: { from: 'Mock 2 Q2 (you got this)', q: T`$\displaystyle\lim_{x\to\infty}\frac{\sin x}{x^4}$`, work: ['Exists and finite: 0.'] },
-      trap: T`At $x \to 0$, $\frac{\sin x}{x} \to 1$: a standard limit, not a sandwich. Check where $x$ goes.` },
-    { name: 'Continuity constant', concept: 'continuity',
-      shape: T`Find $k$ so a piecewise $f$ is continuous at the join $x = c$.`,
-      steps: [T`Value at $c$: use the branch with $\ge$ or $\le$.`, T`Limit from the other side: put $c$ into the other branch.`,
-              T`Set them equal. Solve for $k$. Type $e$ as %e.`],
-      example: { from: 'Mock 1 Q3 (you got this)', q: T`$f(x) = x^2+2x+k$ for $x \ge 1$, $\ e^{2x}$ for $x < 1$`,
-                 work: [T`$f(1) = 3 + k$, left limit $e^2$.`, T`$3 + k = e^2 \Rightarrow k = e^2 - 3$, typed %e^2-3`] },
-      trap: 'STACK needs %e, not e. The syntax sheet is allowed in the test.' },
-    { name: 'Derivative (multiple choice)', concept: 'product-rule',
-      shape: T`Six options for $f'(x)$: a quotient, or a chain of functions.`,
-      steps: [T`Work it out on paper first. Then match an option.`, T`Over $x^n$: $\dfrac{d}{dx}\dfrac{g}{x^n} = \dfrac{g'x - ng}{x^{n+1}}$.`,
-              T`Chain: $\dfrac{d}{dx}f(u) = f'(u)\,u'$. The inside derivative always appears.`,
-              T`Check the denominator power: $x^{n+1}$ after cancelling.`],
-      example: { from: 'Mock 1 Q4', q: T`$\dfrac{d}{dx}\dfrac{\cos x}{x^2}$`,
-                 work: [T`$= \dfrac{-x^2\sin x - 2x\cos x}{x^4}$`, T`$= -\dfrac{x\sin x + 2\cos x}{x^3}$`, 'Option C.'] },
-      trap: T`Option E has $x^4$: that is the uncancelled form with a wrong top. Cancel one $x$ before matching.` },
-    { name: 'Use the 30 minutes',
-      shape: T`4 questions, 30 minutes. Your mocks took 52 s and 2 min 20 s. Every miss was a routine you know.`,
-      steps: [T`Write each step on the rough paper.`, T`Check each limit with a number: $x = 1000$, $y = -10$, or $x = a + 0.001$.`,
-              T`Check the label (finite, infinite, none) against the value.`],
-      example: { from: 'check', q: T`Mock 1 Q1 at $x = 1000$:`, work: [T`$\dfrac{7\cdot10^9 + \dots}{2\cdot10^9 + \dots} \approx 3.5 = \dfrac72$, not $\infty$.`] },
-      trap: 'Speed wins in the drill. Accuracy wins in the test.' },
-  ],
-  'ct2-seq': [
-    { name: 'Q1: what aₙ → ℓ guarantees', concept: 'limit-consequences',
-      shape: T`Given $a_n \to \ell$ (and maybe $b_n \to 0$), which statement is NOT necessarily true?`,
-      steps: [T`True claims speak about the tail: "$\exists n_0\ \forall n \ge n_0$", inside a band around $\ell$.`,
-              T`$2\varepsilon$, $\frac\varepsilon2$, $\varepsilon^2$ in place of $\varepsilon$: still true, since $\varepsilon$ is any positive number.`,
-              T`False claims: "for all $n$" (early terms are free), a side ($a_n < \ell$), $\frac\varepsilon n$, or the quantifiers swapped.`],
-      example: { from: '2025-26 Q1', q: T`$a_n \to 2$, $b_n \to 0$. Not necessarily true:`,
-                 work: [T`(c) $\forall n:\ b_n \le a_n$. It fails if $b_1 = 100$. The tail claims (b), (d), (e) all hold.`] },
-      trap: T`$|a_n - 2| < \varepsilon^2$ looks wrong but holds.` },
-    { name: 'Q2: implications', concept: 'limit-consequences',
-      shape: T`Which statement about convergent, bounded or divergent sequences is true?`,
-      steps: [T`True facts: convergent ⇒ bounded. Bounded ⇒ not $\pm\infty$. $a_n \to \pm\infty$ ⇒ $\frac{1}{a_n} \to 0$.`,
-              T`Test each other claim against the kit: $(-1)^n$ (bounded, diverges), $(-1)^n n$ (unbounded, not $\pm\infty$), $n$ and $-n$, constant $1$.`],
-      example: { from: '2025-26 Q2', q: T`True: (b) bounded ⇒ cannot diverge to $-\infty$.`,
-                 work: [T`(a), (d): $(-1)^n$ refutes. (e): $(-1)^n n$ refutes. (c): $a_n = 1$ refutes.`] },
-      trap: T`"Does not converge" is not "diverges to $\pm\infty$". $(-1)^n$ does neither.` },
-    { name: 'Q3: dominant term', concept: 'rational-sequence-limit',
-      shape: T`$\dfrac{n\,3^{n+2} + n\,2^n + \sin n}{n\,3^n + 5n + 4}$: which limit?`,
-      steps: [T`Find the fastest term below: $n\,3^n$.`, T`Split shifts: $3^{n+2} = 9 \cdot 3^n$.`,
-              T`Divide everything by $n\,3^n$. Slower terms ($n\,2^n$, $n^4$, $\sin n$, $\log n$) go to 0.`],
-      example: { from: '2025-26 Q3 and 2024-25 Q3', q: T`$\to \dfrac{9}{1} = 9$`,
-                 work: [T`$\dfrac{4^{n+1} + n^4 + n\,4^{n+2}}{n\,4^n + 5n + \log n} \to 16$`] },
-      trap: T`$n\,4^n$ beats $4^{n+1}$. The factor $n$ decides which term leads.` },
-    { name: 'Q4: the (−1)ⁿ set', concept: 'alternating-set',
-      shape: T`$A = \left\{(-1)^n\left(\dfrac{2n^2+1}{n^2}\right) : n \in \mathbb N\right\}$: which statement is NOT true?`,
-      steps: [T`Write $n = 1, 2, 3, 4$: $-3,\ \frac94,\ -\frac{19}9,\ \frac{33}{16}$.`, T`Even terms fall to 2, odd terms rise to $-2$.`,
-              T`So max $=$ sup $= \frac94$ (at $n = 2$), min $=$ inf $= -3$ (at $n = 1$).`],
-      example: { from: '2025-26 Q4', q: T`Not true: (c) $\inf A = -2$.`, work: [T`$-3 \in A$ is smaller, so $\inf A = -3$.`] },
-      trap: T`The limits $\pm2$ are not the sup and inf when the first terms lie beyond them.` },
-    { name: 'Scoring: +5 / −1',
-      shape: T`5 options, +5 right, −1 wrong, 0 blank.`,
-      steps: [T`A blind guess earns $\tfrac15 \cdot 5 - \tfrac45 \cdot 1 = +0.2$ on average.`, T`So never leave a question blank.`,
-              T`Remove options with the counterexample kit first. Each removal raises the expected score.`],
-      example: { from: 'arithmetic', q: T`Two options left: $\tfrac12 \cdot 5 - \tfrac12 \cdot 1 = +2$.`, work: [] },
-      trap: 'A blank scores 0. Even a pure guess beats it.' },
+  'ct2-la': [
+    { name: 'Q1: independent, basis, basis of a subspace', concept: 'basis-dimension',
+      shape: T`Select all: which sets are linearly independent, or bases of $\mathbb R^3$? Or: find a basis of a subspace given by equations.`,
+      steps: [T`Count first. More than $n$ vectors in $\mathbb R^n$: dependent. Fewer than $n$: not a basis.`,
+              T`Two vectors: independent unless one is a multiple of the other.`,
+              T`Three in $\mathbb R^3$: independent $\iff \det \ne 0$ (vectors as rows).`,
+              T`Subspace from equations: solve for some coordinates, write the general element, split it by the free letters.`],
+      example: { from: '2025/26 Q1', q: T`$S = \{(x,y,z,w) : x - y = 0,\ w = 0\}$`,
+                 work: [T`$y = x$, $w = 0$: the general element is $(x, x, z, 0) = x(1,1,0,0) + z(0,0,1,0)$.`, T`Basis $\{(1,1,0,0),\ (0,0,1,0)\}$, so $\dim S = 2$.`,
+                        T`2023/24 Q1: $\det\{(1,1,1),(1,-1,0),(1,2,2)\} = -1 \ne 0$: independent. With $(-1,3,1)$: $\det = 0$: dependent.`] },
+      trap: T`Select-all scores 5 only if every box is right. Check each option on its own; four vectors in $\mathbb R^3$ are never independent.` },
+    { name: 'Q2: which maps are linear?', concept: 'linear-map-test',
+      shape: T`Select all linear maps, e.g. $(x,y,z) \mapsto (x+z,\ y-z)$, $(x+1,\ y-1)$, $(2^x, 3^y)$, $(z, z)$.`,
+      steps: [T`Linear means: each output entry is $a x + b y + c z$, with fixed numbers $a, b, c$.`,
+              T`Not linear: a constant ($+1$), a product ($xy$), a power ($x^2$), $|x|$, $2^x$, $\sin x$.`,
+              T`Quick check: $T(\mathbf 0)$ must be $\mathbf 0$. $(x+1, y-1)$ fails at once.`],
+      example: { from: '2025/26 Q2', q: T`Linear: $(x+z,\ y-z)$ and $(z, z)$. Not linear: $(x+1,\ y-1)$ and $(2^x, 3^y)$.`,
+                 work: [T`2023/24: only $(-y, -x)$ is linear; $y+1$, $x^2$ and $|x|$ each break it.`] },
+      trap: T`$(z, z)$ ignores $x$ and $y$, and that is fine: zero coefficients are allowed.` },
+    { name: 'Q3: matrix of T on P₂', concept: 'matrix-of-map',
+      shape: T`$T: P_2 \to P_2$, e.g. $Tf(t) = f(2-t)$ or $2f'' + f' - f$. Matrix in the basis $\{1, t, t^2\}$?`,
+      steps: [T`Apply $T$ to each basis polynomial: $T(1)$, $T(t)$, $T(t^2)$.`,
+              T`Write each result as $a + bt + ct^2$.`,
+              T`Put $(a, b, c)$ in as a <b>column</b>: column 1 is $T(1)$, column 2 is $T(t)$, column 3 is $T(t^2)$.`],
+      example: { from: '2025/26 Q3', q: T`$Tf(t) = f(2-t)$`,
+                 work: [T`$T(1) = 1$, $\ T(t) = 2 - t$, $\ T(t^2) = (2-t)^2 = 4 - 4t + t^2$`, T`$[T] = \begin{pmatrix} 1 & 2 & 4 \\ 0 & -1 & -4 \\ 0 & 0 & 1 \end{pmatrix}$`,
+                        T`2024/25, $2f'' + f' - f$: $T(1) = -1$, $T(t) = 1 - t$, $T(t^2) = 4 + 2t - t^2$, so columns $(-1,0,0)$, $(1,-1,0)$, $(4,2,-1)$.`] },
+      trap: T`Columns, not rows. And $T(1)$ is not 0: $f = 1$ has $f(2-t) = 1$; for $2f'' + f' - f$ it gives $-1$.` },
+    { name: 'Q4: consistent? how many solutions?', concept: 'echelon-solutions',
+      shape: T`Find $\alpha$ for consistency, or values giving no / infinitely many solutions, or which solution counts $A\mathbf x = \mathbf b$ can have.`,
+      steps: [T`Row reduce the augmented matrix. A row $(0 \cdots 0 \mid c)$ with $c \ne 0$: no solutions.`,
+              T`Consistent and a column without a pivot: infinitely many. Consistent and every column has a pivot: exactly one.`,
+              T`For "which counts are possible" with rank $r$, $m$ rows, $n$ columns: none possible iff $r < m$; unique iff $r = n$; infinitely many iff $r < n$. Never "finitely many, more than one".`],
+      example: { from: '2023/24 Q4', q: T`$\left(\begin{array}{ccc|c} 1&2&2&1\\2&4&6&4\\1&2&3&\alpha \end{array}\right)$`,
+                 work: [T`$R_2 - 2R_1$: $(0,0,2 \mid 2)$. $\ R_3 - R_1$: $(0,0,1 \mid \alpha - 1)$. $\ R_3 - \tfrac12 R_2$: $(0,0,0 \mid \alpha - 2)$.`, T`Consistent iff $\alpha = 2$.`,
+                        T`2025/26: $A$ is $4\times3$ with 3 pivots: no solutions and exactly one are possible; infinitely many is not.`] },
+      trap: T`A zero row on the left only kills solutions if its right side is non-zero. Track the right side through every row operation.` },
+    { name: 'Scoring and pace',
+      shape: T`4 questions, 5 marks each, about 30 minutes.`,
+      steps: [T`Select-all: 5 only if every box is right, 0 otherwise, no minus. Never leave one blank.`,
+              T`Single choice: +5 right, −1 wrong. Answer if you can rule out even one option.`,
+              T`Your three past tests took 3–7 minutes. Use the time: check each box and each column.`],
+      example: { from: 'arithmetic', q: T`Five options, one right: a blind guess earns $\tfrac15 \cdot 5 - \tfrac45 \cdot 1 = +0.2$.`, work: [] },
+      trap: 'A blank scores 0. A careful check scores 5.' },
   ],
 };
-LEARN['ct2-both'] = [...LEARN['ct2-calc'], ...LEARN['ct2-seq']];   // final push: calculus pages, then S&S
 
 // Mean value theorem: one try at f on [a, b] with exactly one c in (a, b); null to retry (calc-mvt)
 function CAL_mvt(L) {
@@ -6493,7 +6475,7 @@ function whyLinkTest() {
 function ladderTests() {
   const f = [];
   if (typeof levelOf !== 'function' || typeof levelStep !== 'function') return ['levelOf / levelStep not defined'];
-  const W = { la: 6, calc: 7, seq: 7, logic: 6, basics: 4 };
+  const W = { la: 9, calc: 7, seq: 7, logic: 6, basics: 4 };
   if (JSON.stringify(CONFIG.currentWeek) !== JSON.stringify(W)) f.push(`currentWeek ${JSON.stringify(CONFIG.currentWeek)}, want ${JSON.stringify(W)}`);
   const fx = { id: 'fxL', name: 'Fixture ladder', cat: 'la', week: 1, weight: 1, par: 10, levels: 3, hub: false, gen: L => ({ q: `L${L}`, a: String(L), kind: 'num' }) };
   const savedRS = JSON.parse(JSON.stringify(RS)), savedKey = localStorage.getItem(RATINGS_KEY);
@@ -6531,19 +6513,16 @@ function homeFocusTest() {
   const f = [], realNow = Date.now, at = t => { Date.now = () => Date.parse(t); };
   try {
     if (typeof focusPick !== 'function') return ['focusPick is not defined'];
-    at('2026-11-24T22:00'); if (focusPick()?.id !== 'ct2-both') f.push(`22:00 the night before: focus ${focusPick()?.id}, want ct2-both (focus: true beats the sooner test)`);
-    at('2026-11-25T09:20'); if (focusPick()?.id !== 'ct2-calc') f.push(`during the calculus test: focus ${focusPick()?.id}, want ct2-calc`);
-    at('2026-11-25T09:55'); if (focusPick()?.id !== 'ct2-seq') f.push(`after the calculus test: focus ${focusPick()?.id}, want ct2-seq`);
-    at('2026-11-25T11:30'); if (focusPick() !== null) f.push(`after both tests: focus ${focusPick()?.id}, want the main round (null)`);
-    at('2026-11-24T22:00'); showHome();
+    at('2026-12-08T22:00'); if (focusPick()?.id !== 'ct2-la') f.push(`22:00 the night before: focus ${focusPick()?.id}, want ct2-la`);
+    at('2026-12-09T10:30'); if (focusPick() !== null) f.push(`after the LA test: focus ${focusPick()?.id}, want the main round (null)`);
+    at('2026-12-08T22:00'); showHome();
     const focus = $('homeFocus'), rest = $('everythingElse');
-    if (!focus || !focus.textContent.includes('Final push') || !focus.querySelector('button')) f.push('home focus does not show the Final push with a Start button');
-    const both = drillTypes(DRILL_BY_ID['ct2-both']).map(t => t.id);
-    if (!both.includes('calc-limexp') || !both.includes('seq-altset')) f.push('final push drill lacks calculus or S&S types');
-    const d = DRILL_BY_ID['ct2-both'], n = {}, N = 6000;   // boost ×4 should draw clearly more often than an unboosted type
+    if (!focus || !focus.textContent.includes('LA Class Test 2') || !focus.querySelector('button')) f.push('home focus does not show LA Class Test 2 with a Start button');
+    const d = DRILL_BY_ID['ct2-la'], ids = drillTypes(d).map(t => t.id), n = {}, N = 6000;   // boost ×4 should draw clearly more often than a plain type
+    if (ids.length !== d.types.length) f.push(`ct2-la lists unknown types: ${d.types.filter(id => !ids.includes(id))}`);
     for (let i = 0; i < N; i++) { const id = drawType(null, d).id; n[id] = (n[id] || 0) + 1; }
-    const plain = both.filter(id => !d.boost[id]), avg = plain.reduce((s, id) => s + (n[id] || 0), 0) / plain.length;
-    if (!((n['seq-epscons'] || 0) > 2.5 * avg)) f.push(`boost ×4: seq-epscons drawn ${n['seq-epscons']} times vs ${avg.toFixed(0)} for a plain type`);
+    const plain = ids.filter(id => !d.boost[id]), avg = plain.reduce((s, id) => s + (n[id] || 0), 0) / plain.length;
+    if (!((n['la-polycol'] || 0) > 2.5 * avg)) f.push(`boost ×4: la-polycol drawn ${n['la-polycol']} times vs ${avg.toFixed(0)} for a plain type`);
     if (!rest || rest.open || !rest.contains($('homeStats'))) f.push('everything else is not folded away under one closed section');
   } finally { Date.now = realNow; showHome(); }
   return f;
