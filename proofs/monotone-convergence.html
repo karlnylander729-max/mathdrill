@@ -1,0 +1,297 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monotone convergence: a bounded monotone sequence converges to its sup (or inf)</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>Monotone convergence: a bounded monotone sequence converges to its sup (or inf)</h1>
+<div id="question">A sequence $s_n$ is <b>non-decreasing</b> if $s_{n+1} \ge s_n$ for all $n \in \mathbb{N} = \{1, 2, 3, \dots\}$. Theorem: a non-decreasing sequence that is bounded above converges to $\ell = \sup\{s_n\}$.
+Take $s_n = 1 - \frac2n$.
+<b>Why must the dots reach every band around the supremum, and stay there?</b>
+Colours: <span class="blue">$s_n$ (dots)</span>, <span class="green">$\ell = \sup$ (or $\inf$)</span>, <span class="orange">$\varepsilon$</span>, <span class="purple">$n_0$</span>, <span class="grey">upper or lower bounds</span>.</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step>Plot the dots $(n, \, {\color{#1565c0}s_n})$. Each dot is at least as high as the one before. The dots never pass the <span class="grey">grey line $y = 1.5$</span>, so the sequence is bounded above. Does it have to settle?</step>
+<step>Lower the grey bound. Each new line is still an upper bound: $1.5$, then $1.2$. The lowest possible bound is <span class="green">$\ell = \sup\{s_n\} = 1$</span>. No dot touches it, and no dot passes it. A line lower than <span class="green">$\ell$</span>, such as $y = 0.9$, is <i>not</i> a bound: the dot $s_{21} = \frac{19}{21} \approx 0.905$ is above it.</step>
+<step>Pick <span class="orange">$\varepsilon = 0.2$</span>. The line $y = \ell - \varepsilon = 0.8$ is below <span class="green">$\ell$</span>. So it is <b>not</b> an upper bound, because <span class="green">$\ell$</span> is the <i>least</i> upper bound. Some dot must be above it. The first one is <span class="purple">$n_0 = 11$</span>: $s_{10} = 0.8$ is on the line, but $s_{11} = \frac9{11} \approx 0.82$ is above it.</step>
+<step>Now use monotonicity. Each later dot is at least as high as <span class="purple">$s_{n_0}$</span>. So no dot after <span class="purple">$n_0$</span> falls back below $\ell - \varepsilon$. Also no dot passes <span class="green">$\ell$</span>, so the upper half of the band stays empty. Every dot from <span class="purple">$n_0$</span> on is inside the band. Slide <span class="orange">$\varepsilon$</span> to check.</step>
+<step>In symbols, for $n \ge n_0$:
+$$\ell - {\color{#ef6c00}\varepsilon} < {\color{#1565c0}s_{n_0}} \le {\color{#1565c0}s_n} \le \ell < \ell + {\color{#ef6c00}\varepsilon}.$$
+Here $s_n = 1 - \frac2n > 1 - \varepsilon \iff n > \frac2\varepsilon$. At $\varepsilon = 0.2$ this gives $n > 10$, so $n_0 = 11$ again.</step>
+<step><b>Second configuration: decreasing and bounded below.</b> Take $s_n = 1 + \frac3n$. The dots fall. The greatest lower bound is <span class="green">$\ell = \inf\{s_n\} = 1$</span>. At <span class="orange">$\varepsilon = 0.3$</span>, the line $\ell + \varepsilon = 1.3$ is above <span class="green">$\ell$</span>. So it is not a lower bound, and some dot is below it: <span class="purple">$n_0 = 11$</span>. Now the dots <i>fall</i>, so the chain flips: $\ell \le s_n \le s_{n_0} < \ell + \varepsilon$. The empty half of the band is the lower half.</step>
+<step payoff><b>Payoff.</b>
+<br><b>Let</b> $\varepsilon > 0$ and $\ell = \sup\{s_n\}$. Then $\ell - \varepsilon$ is not an upper bound. So there is $n_0$ with $s_{n_0} > \ell - \varepsilon$.
+<br><b>For</b> $n \ge n_0$, as $s_n$ is non-decreasing:
+$$\ell - \varepsilon < s_{n_0} \le s_n \le \ell < \ell + \varepsilon.$$
+<b>So</b> $|s_n - \ell| < \varepsilon$ and $s_n \to \ell$. For non-increasing $s_n$, use $\inf$ and the flipped chain. Drag the slider.</step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const NMAX = 36, LO = 0.1, HI = 1.0;
+const board = JXG.JSXGraph.initBoard("board", { boundingbox: [-3, 1.7, 42, -1.3], axis: true, keepAspectRatio: false,
+  showCopyright: false, showNavigation: false });
+let sliderEps = 0.2;
+const cfg = () => (STEP === 6 ? 2 : 1);
+const sf = (c, n) => (c === 1 ? 1 - 2 / n : 1 + 3 / n);
+const L = () => 1;
+const s = (n) => sf(cfg(), n);
+const eps = () => (STEP <= 3 ? 0.2 : STEP === 6 ? 0.3 : sliderEps);
+const inside = (c, n, e) => Math.abs(sf(c, n) - 1) < e - 1e-12;
+// first index n0 with s_n beyond the far edge of the band (the monotone step)
+const first = (c, e) => { for (let n = 1; n <= 20000; n++) { const v = sf(c, n); if (c === 1 ? v > 1 - e + 1e-12 : v < 1 + e - 1e-12) return n; } return NaN; };
+const memo = {};
+const n0f = (c, e) => { const k = c + ":" + e.toFixed(6); return memo[k] || (memo[k] = first(c, e)); };
+const n0 = () => n0f(cfg(), eps());
+
+const ctl = document.createElement("div");
+ctl.style.cssText = "margin:0 0 10px;font-size:15px;display:none";
+ctl.innerHTML = '<b style="color:#ef6c00">ε</b> <input id="epsin" type="range" min="' + LO + '" max="' + HI + '" step="0.01" value="0.2" style="width:260px;vertical-align:middle"> <span id="epsv"></span>';
+document.getElementById("nav").after(ctl);
+const epsin = ctl.querySelector("#epsin");
+epsin.addEventListener("input", () => { sliderEps = Number(epsin.value); board.update(); });
+
+// band (from step 3), limit line
+board.create("polygon", [[-3, () => L() - eps()], [42, () => L() - eps()], [42, () => L() + eps()], [-3, () => L() + eps()]],
+  { fixed: true, highlight: false, vertices: { visible: false }, fillColor: C.orange, fillOpacity: 0.18,
+    borders: { strokeColor: C.orange, strokeWidth: 1.5 }, visible: at(3) });
+board.create("line", [[0, 1], [1, 1]], { strokeColor: C.green, strokeWidth: 2, dash: 2, fixed: true, highlight: false, visible: at(2) });
+// grey bounds (steps 1, 2)
+board.create("line", [[0, 1.5], [1, 1.5]], { strokeColor: C.grey, strokeWidth: 1.5, dash: 3, fixed: true, highlight: false, visible: () => STEP <= 2 });
+board.create("line", [[0, 1.2], [1, 1.2]], { strokeColor: C.grey, strokeWidth: 1.5, dash: 3, fixed: true, highlight: false, visible: only(2) });
+board.create("line", [[0, 0.9], [1, 0.9]], { strokeColor: C.red, strokeWidth: 1.5, dash: 3, fixed: true, highlight: false, visible: only(2) });
+const tag = (y, txt, col, vis) => board.create("text", [41.5, y, txt], { color: col, fontSize: 15, fixed: true, anchorX: "right", anchorY: "middle", visible: vis });
+const wide = () => (cfg() === 1 ? 0.07 : 0.2);
+tag(() => 1 + wide(), () => (cfg() === 1 ? "ℓ = sup = 1" : "ℓ = inf = 1"), C.green, at(2));
+tag(1.57, "bound 1.5", C.grey, () => STEP <= 2);
+tag(1.27, "bound 1.2", C.grey, only(2));
+tag(0.83, "0.9: not a bound", C.red, only(2));
+tag(() => 1 + eps() + wide(), "ℓ + ε", C.orange, at(3));
+tag(() => 1 - eps() - wide(), "ℓ − ε", C.orange, at(3));
+
+// dots; at step 2 mark s_21 above 0.9
+for (let n = 1; n <= NMAX; n++) {
+  board.create("point", [n, () => s(n)], { size: 3.4, name: "", withLabel: false, fixed: true, highlight: false,
+    strokeColor: C.blue, strokeWidth: 1.5, fillColor: () => (STEP < 3 || inside(cfg(), n, eps()) ? C.blue : "#fff") });
+}
+board.create("point", [21, () => sf(1, 21)], { size: 7, face: "o", fillColor: "none", strokeColor: C.red, strokeWidth: 2.5, name: "", fixed: true, highlight: false, visible: only(2) });
+board.create("text", [21.5, 0.55, "s₂₁ ≈ 0.905 > 0.9"], { color: C.red, fontSize: 15, fixed: true, visible: only(2) });
+
+// n0 marker
+const showN0 = () => STEP >= 3;
+board.create("segment", [[n0, () => (cfg() === 1 ? -1.3 : -0.4)], [n0, () => s(n0())]], { strokeColor: C.purple, strokeWidth: 2, dash: 2, fixed: true, highlight: false, visible: showN0 });
+board.create("point", [n0, () => s(n0())], { size: 7, face: "o", fillColor: "none", strokeColor: C.purple, strokeWidth: 2.5, name: "", fixed: true, highlight: false, visible: showN0 });
+board.create("text", [() => n0() + 0.6, () => (cfg() === 1 ? -1.0 : 0.0), () => `n₀ = ${n0()}`], { color: C.purple, fontSize: 16, fixed: true, visible: showN0 });
+board.create("text", [30, () => (cfg() === 1 ? 1.6 : 4.2), () => `ε = ${eps().toFixed(2)}`], { color: C.orange, fontSize: 16, fixed: true, visible: at(3) });
+board.create("text", [-2.7, () => (cfg() === 1 ? 1.35 : 4.2), "s_n"], { color: C.blue, fontSize: 16, fixed: true });
+
+onStep((n) => {
+  ctl.style.display = n === 4 || n === 5 || n === 7 ? "block" : "none";
+  epsin.value = sliderEps;
+  if (n === 6) board.setBoundingBox([-3, 4.4, 42, -0.4], false);
+  else board.setBoundingBox([-3, 1.7, 42, -1.3], false);
+  board.update();
+});
+setInterval(() => { const v = document.getElementById("epsv"); if (v) v.textContent = "= " + sliderEps.toFixed(2) + "   n₀ = " + n0f(1, sliderEps); }, 100);
+
+// ---- checks ----
+const rnd = (a, b) => a + Math.random() * (b - a);
+selftest("config 1 is increasing and bounded above by 1; config 2 is decreasing and bounded below by 1 (5000 terms)", () => {
+  for (let n = 1; n < 5000; n++) { if (!(sf(1, n + 1) > sf(1, n) && sf(1, n) < 1)) return false; if (!(sf(2, n + 1) < sf(2, n) && sf(2, n) > 1)) return false; }
+  return true; });
+selftest("sup = 1: no upper bound below 1 (for 300 random u < 1 some s_n > u) and config 2 inf = 1 likewise", () =>
+  Array.from({ length: 300 }).every(() => { const u = rnd(0.5, 0.999); const w = rnd(1.001, 1.5);
+    const a = Array.from({ length: 5000 }, (_, i) => i + 1).some((n) => sf(1, n) > u);
+    const b = Array.from({ length: 5000 }, (_, i) => i + 1).some((n) => sf(2, n) < w); return a && b; }));
+selftest("monotone step: for 300 random eps, every n >= first(n0) up to 20000 lies in the band (both configs)", () =>
+  [1, 2].every((c) => Array.from({ length: 150 }).every(() => { const e = rnd(0.05, 1.5); const m = n0f(c, e);
+    for (let n = m; n <= 20000; n++) if (!inside(c, n, e)) return false; return true; })));
+selftest("worked numbers: eps 0.2 gives n0 = 11 with s_10 = 0.8 on the edge; s_21 > 0.9; config 2 eps 0.3 gives 11", () =>
+  n0f(1, 0.2) === 11 && approx(sf(1, 10), 0.8) && approx(sf(1, 11), 9 / 11) && sf(1, 21) > 0.9 && n0f(2, 0.3) === 11 && approx(sf(2, 10), 1.3));
+selftest("n0 formula: floor(2/eps)+1 for config 1 (200 random eps away from ties)", () =>
+  Array.from({ length: 200 }).every(() => { const e = rnd(0.05, 0.99); return n0f(1, e) === Math.floor(2 / e) + 1; }));
+selftest("step 6 uses config 2 with n0 = 11", () => { const t = STEP; setStep(6); const ok = cfg() === 2 && n0() === 11; setStep(t); return ok; });
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,317 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How row and column operations change a determinant</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>How row and column operations change a determinant</h1>
+<div id="question">Let $\det(u, v)$ be the signed area of the parallelogram on the columns <span class="red">$u = (3, 1)$</span> and <span class="blue">$v = (1, 2)$</span>. Its value is $3\cdot 2 - 1\cdot 1 = 5$.
+<b>What happens to this area when we change a column, and why does $\det(AB) = \det A \cdot \det B$?</b>
+Colours: <span class="red">$u$</span> is red, <span class="blue">$v$</span> is blue, and a column built from both is <span class="green">green</span>. Rows work the same way, because $\det A^{T} = \det A$.</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step>Draw the parallelogram on <span class="red">$u$</span> and <span class="blue">$v$</span>. Take <span class="red">$u$</span> as the base. The area is <i>base × height</i>, where the height $h$ is the distance from the tip of <span class="blue">$v$</span> to the line through <span class="red">$u$</span>. Here $|u|\,h = 5$.</step>
+<step><b>Shear: add a multiple of one column to another.</b> Replace <span class="blue">$v$</span> by <span class="green">$v' = v + \lambda u$</span>. Drag the slider. The tip of $v'$ slides along the dashed line parallel to <span class="red">$u$</span>. The base is the same. The height is the same. So the area is the same: $\det(u, v + \lambda u) = \det(u, v)$. Cavalieri: a slide along the base keeps the area. For $\lambda = -\tfrac13$ we get $v' = (0, \tfrac53)$, and $3 \cdot \tfrac53 = 5$.</step>
+<step><b>Scale a column.</b> Replace <span class="red">$u$</span> by $k\,u$. Drag the slider. The base is $k$ times as long. The height does not change. So the area is $k$ times as big: $\det(k u, v) = k\det(u, v)$. For $k = 2$ the area is $10$.</step>
+<step><b>Second configuration: swap the columns.</b> The parallelogram on $(v, u)$ is the same shape. But the first column is now <span class="blue">$v$</span>, and the second column <span class="red">$u$</span> is <i>clockwise</i> from it. The orientation is reversed, so $\det(v, u) = -5$. Swapping is not a new rule: three shears and one scaling by $-1$ do it.
+$$(u, v) \to (u + v,\, v) \to (u + v,\, -u)$$ $$\to (v,\, -u) \to (v,\, u).$$
+The shears keep the signed area. The scaling by $-1$ flips its sign.</step>
+<step>Now compose two maps. Let $A = \begin{pmatrix}1&1\\0&2\end{pmatrix}$ and $B = \begin{pmatrix}1&1\\-1&2\end{pmatrix}$. The map $B$ sends the unit square (area 1) to the <span class="teal">teal</span> parallelogram on the columns of $B$. Its area is $\det B = 3$. Then $A$ stretches every area by the same factor $\det A = 2$. It sends the teal parallelogram to the <span class="green">green</span> one, on the columns of $AB$. Its area is $2 \cdot 3 = 6 = \det(AB)$.</step>
+<step payoff><b>Payoff.</b> $$\text{shear: } \det \text{ unchanged}$$ $$\text{scale a column by } k: \ \det \times k$$ $$\text{swap two columns: } \det \times (-1)$$
+$$\det(AB) = \det A \cdot \det B.$$
+Area scale factors multiply when maps follow each other. The signs multiply too. <b>Drag the columns of $B$</b> and watch $\det B$ and $\det(AB)$. When $\det B < 0$, the green parallelogram has the opposite orientation to the unit square.</step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const board = JXG.JSXGraph.initBoard("board", { boundingbox: [-1.6, 5.8, 8.8, -2.6], axis: true, keepAspectRatio: true,
+  showCopyright: false, showNavigation: false, grid: true });
+const between = (lo, hi) => () => STEP >= lo && STEP <= hi;
+const U = [3, 1], V = [1, 2];
+const detv = (a, b) => a[0] * b[1] - b[0] * a[1];
+const O = [0, 0];
+const sL = board.create("slider", [[3.6, -1.6], [7.6, -1.6], [-1, -1 / 3, 1]], { name: "λ", visible: only(2), snapWidth: 0.01, digits: 2 });
+const sK = board.create("slider", [[3.6, -1.6], [7.6, -1.6], [0, 2, 3]], { name: "k", visible: only(3), snapWidth: 0.01, digits: 2 });
+const lam = () => sL.Value(), kk = () => sK.Value();
+// first and second column in each step
+const c1 = () => (STEP === 3 ? [kk() * U[0], kk() * U[1]] : STEP === 4 ? V : U);
+const c2 = () => (STEP === 2 ? [V[0] + lam() * U[0], V[1] + lam() * U[1]] : STEP === 4 ? U : V);
+const f = (v) => (Math.round(v * 100) / 100).toFixed(2);
+const fp = (g) => [() => g()[0], () => g()[1]];
+const sum = () => [c1()[0] + c2()[0], c1()[1] + c2()[1]];
+const D = () => detv(c1(), c2());
+
+const poly = (pts, o) => board.create("polygon", pts, { fixed: true, highlight: false, vertices: { visible: false },
+  borders: { strokeColor: "#333", strokeWidth: 1, ...(o.border || {}) }, ...o });
+poly([O, U, [4, 3], V], { fillOpacity: 0, borders: { strokeColor: "#999", dash: 2, strokeWidth: 1 }, border: { strokeColor: "#999", dash: 2 }, visible: between(2, 3) });
+poly([O, fp(c1), fp(sum), fp(c2)], { fillColor: () => (STEP === 4 ? C.purple : STEP >= 5 ? "#999" : "#999"), fillOpacity: 0.35, visible: upto(4) });
+const arrow = (Q, col, w, vis, o) => board.create("arrow", [O, Q], { strokeColor: col, strokeWidth: w, fixed: true, highlight: false, visible: vis, ...(o || {}) });
+const lab = (x, y, txt, col, vis) => board.create("text", [x, y, txt], { color: col, fontSize: 16, fixed: true, visible: vis, anchorX: "middle", anchorY: "middle" });
+const seg = (A1, B1, o) => board.create("segment", [A1, B1], { fixed: true, highlight: false, ...o });
+// ghost vectors
+arrow(U, C.red, 1.5, between(2, 3), { dash: 2 }); arrow(V, C.blue, 1.5, between(2, 3), { dash: 2 });
+// main vectors
+arrow(U, C.red, 3.5, (() => STEP === 1 || STEP === 2 || STEP === 4)); arrow(V, C.blue, 3.5, (() => STEP === 1 || STEP === 3 || STEP === 4));
+arrow(fp(() => [kk() * U[0], kk() * U[1]]), C.red, 3.5, only(3));
+arrow(fp(c2), C.green, 3.5, only(2));
+lab(3.45, 0.45, "u", C.red, (() => STEP === 2)); lab(0.55, 2.2, "v", C.blue, (() => STEP === 3));
+lab(() => kk() * 3 + 0.4, () => kk() * 1 - 0.3, "k u", C.red, only(3));
+lab(() => c2()[0] - 0.4, () => c2()[1] + 0.3, "v′", C.green, only(2));
+lab(4.0, 0.6, "u (1st)", C.red, only(1)); lab(1.1, 2.45, "v (2nd)", C.blue, only(1));
+lab(4.0, 0.6, "u (2nd)", C.red, only(4)); lab(1.1, 2.45, "v (1st)", C.blue, only(4));
+
+// base line, rail, heights (steps 1-3)
+const uh = () => { const n = Math.hypot(c1()[0], c1()[1]); return [c1()[0] / n, c1()[1] / n]; };
+const foot = (p) => { const e = uh(), s = p[0] * e[0] + p[1] * e[1]; return [e[0] * s, e[1] * s]; };
+const vis13 = between(1, 3);
+board.create("line", [O, U], { strokeColor: C.red, strokeWidth: 1, dash: 2, fixed: true, highlight: false, visible: vis13 });
+board.create("line", [V, [V[0] + U[0], V[1] + U[1]]], { strokeColor: "#888", strokeWidth: 1, dash: 2, fixed: true, highlight: false, visible: between(1, 2) });
+board.create("line", [fp(c2), [() => c2()[0] + c1()[0], () => c2()[1] + c1()[1]]], { strokeColor: "#888", strokeWidth: 1, dash: 2, fixed: true, highlight: false, visible: only(3) });
+seg(fp(c2), fp(() => foot(c2())), { strokeColor: "#333", strokeWidth: 2, dash: 3, visible: between(1, 3) });
+lab(() => (c2()[0] + foot(c2())[0]) / 2 + 0.35, () => (c2()[1] + foot(c2())[1]) / 2 - 0.15, "h", "#333", between(1, 3));
+const h = () => Math.abs(D()) / Math.hypot(c1()[0], c1()[1]);
+board.create("text", [0.4, 5.4, () => `base × height = ${f(Math.hypot(c1()[0], c1()[1]))} × ${f(h())} = ${f(h() * Math.hypot(c1()[0], c1()[1]))} = det(1st, 2nd)`], { fontSize: 16, fixed: true, visible: between(1, 3) });
+board.create("text", [0.4, 5.4, () => `det(v, u) = ${f(D())}`], { fontSize: 16, fixed: true, visible: only(4), color: C.purple });
+// orientation arc
+const sgnc = () => (D() >= 0 ? C.orange : C.purple);
+board.create("curve", [(t) => 0.9 * Math.cos(t), (t) => 0.9 * Math.sin(t),
+  () => Math.atan2(c1()[1], c1()[0]), () => Math.atan2(c1()[1], c1()[0]) + Math.atan2(D(), c1()[0] * c2()[0] + c1()[1] * c2()[1])],
+  { strokeColor: sgnc, strokeWidth: 2, lastArrow: true, visible: (() => STEP === 1 || STEP === 4), fixed: true });
+
+// steps 5-6: composition
+const Am = [[1, 1], [0, 2]];
+const B1 = board.create("point", [1, -1], { name: "b₁", color: C.teal, size: 4, fixed: true, label: { color: C.teal, fontSize: 16 }, visible: at(5) });
+const B2 = board.create("point", [1, 2], { name: "b₂", color: C.teal, size: 4, fixed: true, label: { color: C.teal, fontSize: 16 }, visible: at(5) });
+const mA = (p) => [Am[0][0] * p[0] + Am[0][1] * p[1], Am[1][0] * p[0] + Am[1][1] * p[1]];
+const bc1 = () => [B1.X(), B1.Y()], bc2 = () => [B2.X(), B2.Y()];
+const ac1 = () => mA(bc1()), ac2 = () => mA(bc2());
+const ad = (p, q) => () => [p()[0] + q()[0], p()[1] + q()[1]];
+const detB = () => detv(bc1(), bc2()), detAB = () => detv(ac1(), ac2());
+poly([O, [1, 0], [1, 1], [0, 1]], { fillColor: "#999", fillOpacity: 0.3, visible: at(5) });
+poly([O, fp(bc1), fp(ad(bc1, bc2)), fp(bc2)], { fillColor: C.teal, fillOpacity: 0.25, visible: at(5) });
+poly([O, fp(ac1), fp(ad(ac1, ac2)), fp(ac2)], { fillColor: C.green, fillOpacity: 0.25, visible: at(5) });
+arrow(fp(ac1), C.green, 2, at(5)); arrow(fp(ac2), C.green, 2, at(5));
+lab(0.5, 0.5, "1", "#555", at(5));
+const t5 = (y, fn, col, vis) => board.create("text", [0.4, y, fn], { fontSize: 16, fixed: true, visible: vis, color: col });
+t5(5.3, () => `area of unit square = 1`, "#555", at(5));
+t5(4.75, () => `area of B(square) = det B = ${f(detB())}`, C.teal, at(5));
+t5(4.2, () => `area of AB(square) = det A · det B = 2 · ${f(detB())} = ${f(detAB())}`, C.green, at(5));
+
+onStep((n) => {
+  B1.setPosition(JXG.COORDS_BY_USER, [1, -1]); B2.setPosition(JXG.COORDS_BY_USER, [1, 2]);
+  B1.setAttribute({ fixed: n !== 6 }); B2.setAttribute({ fixed: n !== 6 });
+  B1.setAttribute({ snapToGrid: true, snapSizeX: 0.5, snapSizeY: 0.5 }); B2.setAttribute({ snapToGrid: true, snapSizeX: 0.5, snapSizeY: 0.5 });
+  sL.setValue(-1 / 3); sK.setValue(2);
+});
+
+// ---- checks ----
+const rnd = () => Math.round((Math.random() * 10 - 5) * 100) / 100;
+const shoelace = (pts) => pts.reduce((s, p, i) => { const q = pts[(i + 1) % pts.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
+const R = (g) => Array.from({ length: 500 }).every(g);
+selftest("shear: det(u, v + λu) = det(u, v) (500 random cases)", () => R(() => { const u = [rnd(), rnd()], v = [rnd(), rnd()], l = rnd();
+  return approx(detv(u, [v[0] + l * u[0], v[1] + l * u[1]]), detv(u, v), 1e-9); }));
+selftest("area = base × height with height = distance to the line through u (500)", () => R(() => { const u = [rnd(), rnd()], v = [rnd(), rnd()], n = Math.hypot(u[0], u[1]);
+  if (n < 0.1) return true; const e = [u[0] / n, u[1] / n], s = v[0] * e[0] + v[1] * e[1], ht = Math.hypot(v[0] - s * e[0], v[1] - s * e[1]);
+  return approx(n * ht, Math.abs(detv(u, v)), 1e-9); }));
+selftest("scale: det(k u, v) = k det(u, v) (500)", () => R(() => { const u = [rnd(), rnd()], v = [rnd(), rnd()], k = rnd();
+  return approx(detv([k * u[0], k * u[1]], v), k * detv(u, v), 1e-9); }));
+selftest("swap: det(v, u) = -det(u, v) (500)", () => R(() => { const u = [rnd(), rnd()], v = [rnd(), rnd()]; return approx(detv(v, u), -detv(u, v), 1e-9); }));
+selftest("swap = three shears and a scaling by -1: the chain in step 4 ends at (v, u) (500)", () => R(() => { const u = [rnd(), rnd()], v = [rnd(), rnd()];
+  const a = [[u[0] + v[0], u[1] + v[1]], v];                       // C1 + C2
+  const b = [a[0], [a[1][0] - a[0][0], a[1][1] - a[0][1]]];        // C2 - C1  = -u
+  const c = [[b[0][0] + b[1][0], b[0][1] + b[1][1]], b[1]];        // C1 + C2  = v
+  const d = [c[0], [-c[1][0], -c[1][1]]];                          // scale C2 by -1
+  return approx(d[0][0], v[0]) && approx(d[0][1], v[1]) && approx(d[1][0], u[0]) && approx(d[1][1], u[1]) &&
+    approx(detv(...b), detv(u, v), 1e-9) && approx(detv(...c), detv(u, v), 1e-9); }));
+selftest("worked numbers: det(u,v) = 5, λ = -1/3 gives v' = (0, 5/3), k = 2 gives 10, swap gives -5", () =>
+  detv(U, V) === 5 && approx(V[0] - U[0] / 3, 0) && approx(V[1] - U[1] / 3, 5 / 3) && approx(3 * (5 / 3), 5) && detv([6, 2], V) === 10 && detv(V, U) === -5);
+selftest("det(AB) = det A det B (500) and signed areas multiply, with A = [1 1; 0 2]", () => R(() => { const b1 = [rnd(), rnd()], b2 = [rnd(), rnd()];
+  return approx(detv(mA(b1), mA(b2)), 2 * detv(b1, b2), 1e-9) && approx(shoelace([O, mA(b1), [mA(b1)[0] + mA(b2)[0], mA(b1)[1] + mA(b2)[1]], mA(b2)]), 2 * detv(b1, b2), 1e-9); }));
+selftest("step 5 numbers: det B = 3, det A = 2, det AB = 6", () => { const s = STEP; setStep(5); const ok = approx(detB(), 3) && approx(Am[0][0] * Am[1][1] - Am[0][1] * Am[1][0], 2) && approx(detAB(), 6); setStep(s); return ok; });
+selftest("drawn step-2/3/4 parallelogram has signed area 5, 5, 10, -5 (shoelace)", () => { const s = STEP, out = [];
+  for (const n of [1, 2, 3, 4]) { setStep(n); const a = c1(), b = c2(); out.push(shoelace([O, a, [a[0] + b[0], a[1] + b[1]], b])); }
+  setStep(s); return approx(out[0], 5) && approx(out[1], 5) && approx(out[2], 10) && approx(out[3], -5); });
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,294 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why the distance from a point to a line is |n\cdot p - c|/|n|</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>Why the distance from a point to a line is $|n\cdot p - c|/|n|$</h1>
+<div id="question">In $\mathbb{R}^2$, the line <span class="grey">$L$</span> is the set of points $x$ with $n\cdot x = c$. Here <span class="red">$n = (3, 4)$</span> and $c = 10$. Take a point <span class="blue">$p = (4, 3)$</span> off the line.
+<b>How far is $p$ from $L$, and what does the answer look like in $\mathbb{R}^3$?</b>
+Colours: the normal <span class="red">$n$</span> is red, the point <span class="blue">$p$</span> is blue, the base point <span class="teal">$x_0$</span> on $L$ is teal, the vector <span class="purple">$w = p - x_0$</span> is purple, the distance <span class="green">$d$</span> is green, and a competing point <span class="orange">$y$</span> on $L$ is orange.</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step>Draw <span class="grey">$L$: $3x + 4y = 10$</span> and the normal <span class="red">$n = (3, 4)$</span>, with $|n| = 5$. The vector <span class="red">$n$</span> is perpendicular to $L$: if $x$ and $y$ lie on $L$, then $n\cdot(x-y) = c - c = 0$. Mark <span class="blue">$p = (4, 3)$</span>. Note $n\cdot p = 24 \ne 10$, so $p$ is off the line.</step>
+<step>Pick <i>any</i> point on $L$. Take <span class="teal">$x_0 = (2, 1)$</span>. Check: $3\cdot 2 + 4\cdot 1 = 10$. ✓ Join it to <span class="blue">$p$</span> by the vector <span class="purple">$w = p - x_0 = (2, 2)$</span>.</step>
+<step>Split <span class="purple">$w$</span> into two perpendicular parts. One part runs along $L$ (grey). The other runs along <span class="red">$n$</span> (green) and ends at the foot $F$ on $L$. The green part has length
+$$ {\color{#2e7d32}d} = \frac{w\cdot n}{|n|} = \frac{2\cdot 3 + 2\cdot 4}{5} = \frac{14}{5} = 2.8 .$$
+(This is the length of the projection of <span class="purple">$w$</span> on <span class="red">$n$</span>.)</step>
+<step>Why is this the <i>shortest</i> distance? Take another point <span class="orange">$y$</span> on $L$, say $2.5$ units from $F$. The triangle $p, F, y$ has a right angle at $F$. So
+$$ |p-y|^2 = {\color{#2e7d32}d}^2 + |F-y|^2 \ge {\color{#2e7d32}d}^2 .$$
+Here $|p-y| = \sqrt{2.8^2 + 2.5^2} \approx 3.75 > 2.8$. The foot $F$ is the closest point.</step>
+<step>Now simplify $w\cdot n$. Since $x_0$ is on $L$, $n\cdot x_0 = c$:
+$$ w\cdot n = (p - x_0)\cdot n = n\cdot p - n\cdot x_0 = n\cdot p - c. $$
+So the point $x_0$ disappears, and
+$$ d = \frac{|n\cdot p - c|}{|n|} = \frac{|24 - 10|}{5} = 2.8 .$$</step>
+<step><b>Second configuration: the other side of $L$.</b> Now <span class="blue">$q = (-1, 1)$</span>. Then $n\cdot q - c = -3 + 4 - 10 = -9$. The part of <span class="purple">$w = q - x_0 = (-3, 0)$</span> along <span class="red">$n$</span> points <i>against</i> <span class="red">$n$</span>. Its signed length is $-9/5 = -1.8$. A distance is a length, so we take the absolute value:
+$$ d = \frac{|-9|}{5} = 1.8 .$$
+The sign of $n\cdot q - c$ tells which side of $L$ the point is on. The absolute value removes that information.</step>
+<step payoff><b>Payoff.</b> $$ \text{signed distance} = \frac{n\cdot p - c}{|n|}, \qquad d = \frac{|n\cdot p - c|}{|n|}. $$
+The same proof works in $\mathbb{R}^3$. For the plane $n\cdot x = c$ with $n = (n_1, n_2, n_3)$, the distance from $p$ to the plane is again $|n\cdot p - c|/|n|$. The proof never used the dimension: split $p - x_0$ into a part in the plane and a part along $n$. <b>Drag $p$</b> across the line and watch the sign change.</step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const board = JXG.JSXGraph.initBoard("board", { boundingbox: [-4, 6.5, 8, -2.6], axis: true, keepAspectRatio: true,
+  showCopyright: false, showNavigation: false });
+const n = [3, 4], c = 10, nn = 5, nh = [0.6, 0.8], u = [-0.8, 0.6], X0 = [2, 1];
+const base = { fixed: true, highlight: false };
+const Pt = board.create("point", [4, 3], { name: "p", color: C.blue, size: 4, label: { color: C.blue, fontSize: 16 } });
+const px = () => Pt.X(), py = () => Pt.Y();
+const sv = () => (n[0] * px() + n[1] * py() - c) / nn;           // signed distance
+const F = [() => px() - sv() * nh[0], () => py() - sv() * nh[1]];  // foot on L
+const Y = [() => F[0]() + 2.5 * u[0], () => F[1]() + 2.5 * u[1]];
+const nm = () => (STEP === 6 ? "q" : "p");
+const between = (lo, hi) => () => STEP >= lo && STEP <= hi;
+
+board.create("line", [X0, [X0[0] + u[0], X0[1] + u[1]]], { strokeColor: "#555", strokeWidth: 2, ...base });
+board.create("arrow", [X0, [X0[0] + n[0], X0[1] + n[1]]], { strokeColor: C.red, strokeWidth: 3, ...base });
+board.create("point", X0, { name: "x0", color: C.teal, size: 3, visible: at(2), fixed: true, label: { color: C.teal, fontSize: 16, offset: [-30, -8] } });
+board.create("arrow", [X0, [px, py]], { strokeColor: C.purple, strokeWidth: 3, ...base, visible: between(2, 6) });
+board.create("segment", [X0, F], { strokeColor: "#888", strokeWidth: 5, ...base, visible: between(3, 6) });
+board.create("segment", [F, [px, py]], { strokeColor: C.green, strokeWidth: 5, ...base, visible: at(3) });
+// right-angle marker at F
+const dirx = () => Math.sign((X0[0] - F[0]()) * u[0] + (X0[1] - F[1]()) * u[1]) || 1;
+const mk = () => Math.sign(sv()) || 1, e = 0.3;
+board.create("polygon", [F, [() => F[0]() + e * dirx() * u[0], () => F[1]() + e * dirx() * u[1]],
+  [() => F[0]() + e * dirx() * u[0] + e * mk() * nh[0], () => F[1]() + e * dirx() * u[1] + e * mk() * nh[1]],
+  [() => F[0]() + e * mk() * nh[0], () => F[1]() + e * mk() * nh[1]]],
+  { ...base, vertices: { visible: false }, fillColor: C.green, fillOpacity: 0.3, borders: { strokeColor: C.green, strokeWidth: 1 }, visible: at(3) });
+// competing point y (step 4)
+board.create("point", Y, { name: "y", color: C.orange, size: 4, visible: only(4), fixed: true, label: { color: C.orange, fontSize: 16 } });
+board.create("segment", [[px, py], Y], { strokeColor: C.orange, strokeWidth: 2.5, dash: 2, ...base, visible: only(4) });
+
+const txt = (x, y, s, col, vis, o = {}) => board.create("text", [x, y, s], { fontSize: 16, fixed: true, visible: vis, color: col, anchorX: "middle", anchorY: "middle", ...o });
+txt(6.3, -1.3, "L: 3x + 4y = 10", "#555", at(1));
+txt(5.9, 5.4, "n = (3, 4)", C.red, at(1));
+txt(() => (X0[0] + px()) / 2 - (STEP === 6 ? 0 : 1.1), () => (X0[1] + py()) / 2 + (STEP === 6 ? -0.5 : 0.45), () => (STEP === 6 ? "w = q − x0" : "w = p − x0"), C.purple, () => [2, 3, 5, 6].includes(STEP));
+txt(() => (F[0]() + px()) / 2 - 0.9 * mk() * u[0], () => (F[1]() + py()) / 2 - 0.9 * mk() * u[1], () => `d = ${Math.abs(sv()).toFixed(2)}`, C.green, at(3));
+txt(() => (px() + Y[0]()) / 2 - 0.8, () => (py() + Y[1]()) / 2 + 0.65, () => `|p − y| = ${Math.hypot(px() - Y[0](), py() - Y[1]()).toFixed(2)}`, C.orange, only(4));
+const R = (x, y, s, col, vis) => board.create("text", [x, y, s], { fontSize: 16, fixed: true, visible: vis, color: col });
+R(-3.8, -0.9, () => `n·${nm()} − c = ${(n[0] * px() + n[1] * py() - c).toFixed(2)}`, "#222", at(5));
+R(-3.8, -1.5, () => `(n·${nm()} − c) / |n| = ${sv().toFixed(2)}`, () => (sv() >= 0 ? "#222" : C.purple), at(5));
+R(-3.8, -2.1, () => `d = ${Math.abs(sv()).toFixed(2)}`, C.green, at(5));
+
+onStep((k) => {
+  Pt.setPosition(JXG.COORDS_BY_USER, k === 6 ? [-1, 1] : [4, 3]);
+  Pt.setName(k === 6 ? "q" : "p");
+  Pt.setAttribute({ fixed: k !== 7 });
+});
+
+// ---- checks ----
+const rnd = (s = 5) => Math.round((Math.random() * 2 * s - s) * 100) / 100;
+const dist3 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+selftest("2D: foot is on L, p - foot is parallel to n, and |p - foot| = |n.p - c|/|n| (500 random cases)", () =>
+  Array.from({ length: 500 }).every(() => { const m = [rnd(), rnd()], cc = rnd(), p = [rnd(), rnd()];
+    const nr = Math.hypot(m[0], m[1]); if (nr < 0.1) return true;
+    const s = (m[0] * p[0] + m[1] * p[1] - cc) / nr, f = [p[0] - (s * m[0]) / nr, p[1] - (s * m[1]) / nr];
+    return approx(m[0] * f[0] + m[1] * f[1], cc, 1e-8) && approx(Math.hypot(p[0] - f[0], p[1] - f[1]), Math.abs(s), 1e-8); }));
+selftest("2D: no sampled point of L is closer than the formula (500 random cases x 40 points)", () =>
+  Array.from({ length: 500 }).every(() => { const m = [rnd(), rnd()], cc = rnd(), p = [rnd(), rnd()];
+    const nr = Math.hypot(m[0], m[1]); if (nr < 0.1) return true;
+    const d = Math.abs(m[0] * p[0] + m[1] * p[1] - cc) / nr, x0 = [(cc * m[0]) / (nr * nr), (cc * m[1]) / (nr * nr)], dir = [-m[1] / nr, m[0] / nr];
+    return linspace(-15, 15, 40).every((t) => Math.hypot(p[0] - x0[0] - t * dir[0], p[1] - x0[1] - t * dir[1]) >= d - 1e-9); }));
+selftest("any base point x0 on L gives the same w.n/|n| (500 random cases)", () =>
+  Array.from({ length: 500 }).every(() => { const m = [rnd(), rnd()], cc = rnd(), p = [rnd(), rnd()], t = rnd(10);
+    const nr = Math.hypot(m[0], m[1]); if (nr < 0.1) return true;
+    const x0 = [(cc * m[0]) / (nr * nr) - t * m[1], (cc * m[1]) / (nr * nr) + t * m[0]];
+    return approx(((p[0] - x0[0]) * m[0] + (p[1] - x0[1]) * m[1]) / nr, (m[0] * p[0] + m[1] * p[1] - cc) / nr, 1e-8); }));
+selftest("3D: plane version, foot on plane, distance = |n.p - c|/|n|, no sampled plane point is closer (500 random cases)", () =>
+  Array.from({ length: 500 }).every(() => { const m = [rnd(), rnd(), rnd()], cc = rnd(), p = [rnd(), rnd(), rnd()];
+    const nr = Math.hypot(...m); if (nr < 0.1) return true;
+    const s = (m[0] * p[0] + m[1] * p[1] + m[2] * p[2] - cc) / nr, f = p.map((v, i) => v - (s * m[i]) / nr);
+    const onPlane = approx(m[0] * f[0] + m[1] * f[1] + m[2] * f[2], cc, 1e-8);
+    const others = Array.from({ length: 20 }).every(() => { const r = [rnd(), rnd(), rnd()], k = (r[0] * m[0] + r[1] * m[1] + r[2] * m[2]) / (nr * nr);
+      const y = f.map((v, i) => v + r[i] - k * m[i]); return dist3(p, y) >= Math.abs(s) - 1e-9; });
+    return onPlane && approx(dist3(p, f), Math.abs(s), 1e-8) && others; }));
+selftest("worked numbers: n.p = 24, d = 14/5 = 2.8, y distance 3.75; q gives -9, -1.8, 1.8", () =>
+  3 * 4 + 4 * 3 === 24 && 24 - 10 === 14 && 14 / 5 === 2.8 && 3 * 2 + 4 * 1 === 10 && 2 * 3 + 2 * 4 === 14 &&
+  Math.round(Math.hypot(2.8, 2.5) * 100) / 100 === 3.75 && -3 + 4 - 10 === -9 && -9 / 5 === -1.8 && (-3) * 3 + 0 * 4 === -9);
+selftest("step 6: q is on the other side, signed value -1.8", () => { const s = STEP; setStep(6); const ok = approx(sv(), -1.8) && approx(n[0] * px() + n[1] * py() - c, -9); setStep(s); return ok; });
+selftest("step 3: signed distance of p is +2.8 and the foot lies on L", () => { const s = STEP; setStep(3); const ok = approx(sv(), 2.8) && approx(n[0] * F[0]() + n[1] * F[1](), c); setStep(s); return ok; });
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>

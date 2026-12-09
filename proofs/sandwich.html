@@ -1,0 +1,297 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Sandwich Theorem: the band traps s_n once both outer sequences are inside</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>The Sandwich Theorem: the band traps $s_n$ once both outer sequences are inside</h1>
+<div id="question">Let $r_n \le s_n \le t_n$ for all $n \in \mathbb{N}$, where $\mathbb{N} = \{1, 2, 3, \dots\}$, and $r_n \to \ell$, $t_n \to \ell$. Then $s_n \to \ell$.
+Take $\ell = 2$, $r_n = 2 - \frac1n$, $t_n = 2 + \frac{1}{\sqrt n}$ and $s_n = 2 + \frac{1 + \cos n}{2\sqrt n}$.
+<b>Why does $s_n$ have to follow the two outer sequences?</b>
+Colours: <span class="blue">$s_n$</span>, <span class="teal">$r_n$ (lower)</span>, <span class="red">$t_n$ (upper)</span>, <span class="green">$\ell$</span>, <span class="orange">$\varepsilon$</span>, <span class="purple">$n_0$</span>.</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step>Plot all three sequences. At each $n$, the <span class="blue">blue dot $s_n$</span> sits on the grey segment between <span class="teal">$r_n$</span> and <span class="red">$t_n$</span>. The two outer sequences both head for the <span class="green">green line $\ell = 2$</span>. Does $s_n$ follow?</step>
+<step>Draw the band <span class="green">$\ell$</span> $\pm$ <span class="orange">$\varepsilon$</span> with <span class="orange">$\varepsilon = 0.25$</span>. Filled dots are inside the band. Hollow dots are outside, or on its edge. We must find $n_0$ such that all later blue dots are filled.</step>
+<step>First use the outer sequences. Each one has its own start. The <span class="teal">lower dots</span> enter the band from $n_1 = 5$ on. The <span class="red">upper dots</span> enter from $n_2 = 17$ on. The upper sequence is slower, so it decides.</step>
+<step>Take <span class="purple">$n_0 = \max\{n_1, n_2\} = 17$</span>. From there on, both ends of every grey segment are inside the band. The blue dot lies on the segment between them. So it is inside the band too. Slide <span class="orange">$\varepsilon$</span> down: <span class="purple">$n_0$</span> follows the slower outer sequence.</step>
+<step>In symbols: for $n \ge n_0$, the strict edges of the band give
+$$\ell - {\color{#ef6c00}\varepsilon} < {\color{#00838f}r_n} \le {\color{#1565c0}s_n} \le {\color{#c62828}t_n} < \ell + {\color{#ef6c00}\varepsilon}.$$
+So $|s_n - \ell| < \varepsilon$. Only the left end of the chain uses <span class="teal">$r_n$</span>. Only the right end uses <span class="red">$t_n$</span>. The middle needs $r_n \le s_n \le t_n$ only.</step>
+<step><b>Second configuration: bounded $\times$ null.</b> Take $s_n = \frac{\sin n}{n}$ and $\ell = 0$. The factor $\sin n$ never settles. But $|\sin n| \le 1$, so $-\frac1n \le s_n \le \frac1n$. The outer sequences $r_n = -\frac1n$ and $t_n = \frac1n$ lie on both sides of $\ell$. At <span class="orange">$\varepsilon = 0.1$</span>: $\frac1n < 0.1 \iff n > 10$. So <span class="purple">$n_0 = 11$</span>, and $s_n$ is trapped from there on.</step>
+<step payoff><b>Payoff.</b>
+<br><b>Let</b> $\varepsilon > 0$. Since $r_n \to \ell$, there is $n_1$ with $\ell - \varepsilon < r_n$ for $n \ge n_1$. Since $t_n \to \ell$, there is $n_2$ with $t_n < \ell + \varepsilon$ for $n \ge n_2$.
+<br><b>Take</b> $n_0 = \max\{n_1, n_2\}$. For $n \ge n_0$:
+$$\ell - \varepsilon < r_n \le s_n \le t_n < \ell + \varepsilon.$$
+<b>So</b> $|s_n - \ell| < \varepsilon$ and $s_n \to \ell$. For bounded $\times$ null, use $|s_n| \le M \cdot |a_n|$ with $a_n \to 0$. Drag the slider.</step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const NMAX = 36, LO = 0.18, HI = 1.0;
+const board = JXG.JSXGraph.initBoard("board", { boundingbox: [-3, 3.4, 42, 0.5], axis: true, keepAspectRatio: false,
+  showCopyright: false, showNavigation: false });
+let sliderEps = 0.25;
+const cfg = () => (STEP === 6 ? 2 : 1);
+const fs = [
+  null,
+  { s: (n) => 2 + (1 + Math.cos(n)) / (2 * Math.sqrt(n)), r: (n) => 2 - 1 / n, t: (n) => 2 + 1 / Math.sqrt(n), l: 2 },
+  { s: (n) => Math.sin(n) / n, r: (n) => -1 / n, t: (n) => 1 / n, l: 0 },
+];
+const F = () => fs[cfg()];
+const L = () => F().l;
+const eps = () => (STEP <= 3 ? 0.25 : STEP === 6 ? 0.1 : sliderEps);
+const inside = (v, l, e) => Math.abs(v - l) < e - 1e-12;
+// first index after which every term of f is inside the band (scan of 5000 terms)
+const startOf = (f, l, e) => { let last = 0; for (let n = 1; n <= 5000; n++) if (!inside(f(n), l, e)) last = n; return last + 1; };
+const memo = {};
+const starts = (c, e) => { const k = c + ":" + e.toFixed(6); if (!memo[k]) { const g = fs[c];
+  memo[k] = { n1: startOf(g.r, g.l, e), n2: startOf(g.t, g.l, e), n0: startOf(g.s, g.l, e) }; } return memo[k]; };
+const n1 = () => starts(cfg(), eps()).n1, n2 = () => starts(cfg(), eps()).n2;
+const n0 = () => Math.max(n1(), n2());
+
+const ctl = document.createElement("div");
+ctl.style.cssText = "margin:0 0 10px;font-size:15px;display:none";
+ctl.innerHTML = '<b style="color:#ef6c00">ε</b> <input id="epsin" type="range" min="' + LO + '" max="' + HI + '" step="0.01" value="0.25" style="width:260px;vertical-align:middle"> <span id="epsv"></span>';
+document.getElementById("nav").after(ctl);
+const epsin = ctl.querySelector("#epsin");
+epsin.addEventListener("input", () => { sliderEps = Number(epsin.value); board.update(); });
+
+board.create("polygon", [[-3, () => L() - eps()], [42, () => L() - eps()], [42, () => L() + eps()], [-3, () => L() + eps()]],
+  { fixed: true, highlight: false, vertices: { visible: false }, fillColor: C.orange, fillOpacity: 0.18,
+    borders: { strokeColor: C.orange, strokeWidth: 1.5 }, visible: at(2) });
+board.create("line", [[0, L], [1, L]], { strokeColor: C.green, strokeWidth: 2, dash: 2, fixed: true, highlight: false });
+const tag = (y, txt, col, vis) => board.create("text", [41.5, y, txt], { color: col, fontSize: 15, fixed: true, anchorX: "right", anchorY: "middle", visible: vis });
+const off = () => (cfg() === 1 ? 0.1 : 0.06);
+tag(() => L() + off(), () => `ℓ = ${L()}`, C.green, () => true);
+tag(() => L() + eps() + off(), "ℓ + ε", C.orange, at(2));
+tag(() => L() - eps() - off(), "ℓ − ε", C.orange, at(2));
+
+for (let n = 1; n <= NMAX; n++) {
+  const g = (k) => () => F()[k](n);
+  board.create("segment", [[n, g("r")], [n, g("t")]], { strokeColor: "#9e9e9e", strokeWidth: 1, fixed: true, highlight: false });
+  const dot = (k, col, size) => board.create("point", [n, g(k)], { size, name: "", withLabel: false, fixed: true, highlight: false,
+    strokeColor: col, strokeWidth: 1.5, fillColor: () => (STEP < 2 || inside(F()[k](n), L(), eps()) ? col : "#fff") });
+  dot("r", C.teal, 2.5); dot("t", C.red, 2.5); dot("s", C.blue, 3.6);
+}
+
+board.create("segment", [[n1, () => L() - 0.8], [n1, () => L()]], { strokeColor: C.teal, strokeWidth: 2, dash: 2, fixed: true, highlight: false, visible: () => STEP >= 3 && STEP <= 4 || STEP === 7 });
+board.create("segment", [[n2, () => L() - 0.8], [n2, () => L()]], { strokeColor: C.red, strokeWidth: 2, dash: 2, fixed: true, highlight: false, visible: () => STEP >= 3 && STEP <= 4 || STEP === 7 });
+board.create("segment", [[n0, () => L() - 0.8], [n0, () => L()]], { strokeColor: C.purple, strokeWidth: 2.5, dash: 2, fixed: true, highlight: false, visible: () => STEP >= 4 });
+board.create("text", [() => n1() - 0.3, () => L() - 0.9, () => `n₁ = ${n1()}`], { color: C.teal, fontSize: 15, fixed: true, anchorX: "right", visible: () => STEP === 3 || STEP === 4 || STEP === 7 });
+board.create("text", [() => n2() - 0.3, () => L() - 0.9, () => `n₂ = ${n2()}`], { color: C.red, fontSize: 15, fixed: true, anchorX: "right", visible: () => (STEP === 3 || ((STEP === 4 || STEP === 7) && n2() !== n0())) && n2() !== n1() });
+board.create("text", [() => n0() + 0.3, () => L() - 0.9, () => `n₀ = ${n0()}`], { color: C.purple, fontSize: 16, fixed: true, visible: () => STEP >= 4 });
+board.create("text", [30, () => (cfg() === 1 ? 3.3 : 1.1), () => `ε = ${eps().toFixed(2)}`], { color: C.orange, fontSize: 16, fixed: true, visible: at(2) });
+
+for (let m = 5; m <= 35; m += 5) board.create("text", [m, -1.22, String(m)], { fontSize: 14, color: "#555", fixed: true, anchorX: "middle", visible: only(6) });
+onStep((n) => {
+  board.defaultAxes.x.defaultTicks.setAttribute({ drawLabels: n !== 6 });
+  ctl.style.display = n === 4 || n === 5 || n === 7 ? "block" : "none";
+  epsin.value = sliderEps;
+  if (n === 6) board.setBoundingBox([-3, 1.3, 42, -1.3], false);
+  else board.setBoundingBox([-3, 3.4, 42, 0.5], false);
+  board.update();
+});
+setInterval(() => { const v = document.getElementById("epsv"); if (v) { const k = starts(1, sliderEps); v.textContent = "= " + sliderEps.toFixed(2) + "  n₀ = " + Math.max(k.n1, k.n2); } }, 100);
+
+// ---- checks ----
+const rnd = (a, b) => a + Math.random() * (b - a);
+selftest("ordering r_n <= s_n <= t_n for n up to 20000 (both configs)", () =>
+  [1, 2].every((c) => { for (let n = 1; n <= 20000; n++) { const g = fs[c]; if (!(g.r(n) <= g.s(n) + 1e-15 && g.s(n) <= g.t(n) + 1e-15)) return false; } return true; }));
+selftest("worked numbers eps = 0.25: n1 = 5, n2 = 17, n0 = 17; the edge terms r_4 and t_16 are not inside", () => {
+  const k = starts(1, 0.25); return k.n1 === 5 && k.n2 === 17 && Math.max(k.n1, k.n2) === 17 && !inside(fs[1].r(4), 2, 0.25) && !inside(fs[1].t(16), 2, 0.25) && inside(fs[1].t(17), 2, 0.25);
+});
+selftest("sandwich: for 300 random eps and all n >= max(n1,n2) (to 5000), s_n is inside the band (config 1)", () =>
+  Array.from({ length: 300 }).every(() => { const e = rnd(0.05, 1.5); const k = starts(1, e); const m = Math.max(k.n1, k.n2);
+    for (let n = m; n <= 5000; n++) if (!inside(fs[1].s(n), 2, e)) return false; return k.n0 <= m; }));
+selftest("config 1 formulas: n1 = floor(1/eps)+1 and n2 = floor(1/eps^2)+1 (200 random eps, away from integer ties)", () =>
+  Array.from({ length: 200 }).every(() => { const e = rnd(0.07, 0.99); const k = starts(1, e); return k.n1 === Math.floor(1 / e) + 1 && k.n2 === Math.floor(1 / (e * e)) + 1; }));
+selftest("config 2: |sin n / n| <= 1/n (20000 n); eps 0.1 gives n0 = 11", () => {
+  for (let n = 1; n <= 20000; n++) if (!(Math.abs(fs[2].s(n)) <= 1 / n + 1e-15)) return false;
+  const k = starts(2, 0.1); return Math.max(k.n1, k.n2) === 11 && k.n0 <= 11;
+});
+selftest("step 6 uses config 2 with eps 0.1, n0 = 11", () => { const t = STEP; setStep(6); const ok = cfg() === 2 && approx(eps(), 0.1) && n0() === 11; setStep(t); return ok; });
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>

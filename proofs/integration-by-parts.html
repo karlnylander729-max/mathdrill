@@ -1,0 +1,293 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why \int u\,dv + \int v\,du = [uv]: two areas fill an L-shape</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>Why $\int u\,dv + \int v\,du = [uv]$: two areas fill an L-shape</h1>
+<div id="question">Let $u$ and $v$ both change as $x$ goes from $a$ to $b$. Plot the point $(u, v)$ and let $x$ move: it draws a curve. <b>What do $\int v\,du$ and $\int u\,dv$ look like on this picture, and how are they related?</b>
+Colours: <span class="red">$u$ is red</span> (horizontal), <span class="blue">$v$ is blue</span> (vertical), <span class="orange">$\int v\,du$ is orange</span>, <span class="green">$\int u\,dv$ is green</span>, and the rectangles for $[uv]$ are <span class="purple">purple</span>.</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step>Take $u = x$ and $v = \sin x$ for $x$ from $a = 0.3$ to $b = 1.3$. The point $(u, v) = (x, \sin x)$ draws the curve. It starts at $P_0 = ({\color{#c62828}0.300},\ {\color{#1565c0}0.296})$ and ends at $P_1 = ({\color{#c62828}1.300},\ {\color{#1565c0}0.964})$. Both $u$ and $v$ increase.</step>
+<step>Cut the area <i>under</i> the curve into thin vertical strips. A strip has width $du$ and height $v$. Its area is $v\,du$. All strips together give <span class="orange">$\int v\,du = 0.688$</span>.</step>
+<step>Now cut the area <i>left of</i> the curve into thin horizontal strips. A strip has height $dv$ and length $u$. Its area is $u\,dv$. All strips together give <span class="green">$\int u\,dv = 0.476$</span>.</step>
+<step>Show both areas together. The <span class="orange">orange</span> area and the <span class="green">green</span> area do not overlap. They leave no gap. Together they fill the L-shape: the big rectangle $[0, u_1] \times [0, v_1]$ minus the small rectangle $[0, u_0] \times [0, v_0]$ (purple outlines). The L-shape has area <span class="purple">$u_1 v_1 - u_0 v_0$</span>.</step>
+<step>Count the areas: $0.688 + 0.476 = 1.164$, and $u_1 v_1 - u_0 v_0 = 1.253 - 0.089 = 1.164$. So
+$$\color{#ef6c00}{\int v\,du} + \color{#2e7d32}{\int u\,dv} = \color{#6a1b9a}{[uv]_a^b}$$ $$\color{#2e7d32}{\int u\,dv} = \color{#6a1b9a}{[uv]} - \color{#ef6c00}{\int v\,du}$$</step>
+<step><b>Second configuration: $u$ decreasing.</b> Take $u = 1.6 - x$ and $v = \sin x$. The curve now runs <i>up and to the left</i>. Along it $du < 0$, so <span class="orange">$\int v\,du = -0.688$</span> is <i>negative</i>: the orange area counts as removed. The green area is $\int u\,dv = 0.593$. The two areas now <i>overlap</i>. The overlap counts once as $+$ and once as $-$, so it cancels. What remains is $u_1 v_1 - u_0 v_0 = 0.289 - 0.384 = -0.095$, the difference of the two purple rectangles. And $-0.688 + 0.593 = -0.095$. ✓ The identity holds with signs.</step>
+<step payoff><b>Payoff.</b>
+$$\boxed{\int_a^b u\,dv = \Big[uv\Big]_a^b - \int_a^b v\,du}$$
+Check: $\int_{0.3}^{1.3} x\cos x\,dx = [x \sin x]_{0.3}^{1.3} - \int_{0.3}^{1.3} \sin x\,dx = 1.164 - 0.688 = 0.476$. ✓ <b>Drag the point on the bottom bar</b> to move $b$ and watch the two areas keep filling the L-shape.</step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const board = JXG.JSXGraph.initBoard("board", { boundingbox: [-0.42, 1.42, 1.8, -0.27], axis: false, grid: false, keepAspectRatio: true,
+  showCopyright: false, showNavigation: false });
+const SEG = board.create("segment", [[0.5, -0.17], [1.5, -0.17]], { strokeColor: "#999", strokeWidth: 3, fixed: true, highlight: false, visible: at(7) });
+const S = board.create("glider", [1.3, -0.17, SEG], { name: "", size: 6, color: C.blue, visible: at(7), label: { visible: false } });
+const cfg = () => (STEP === 6 ? 2 : 1);
+const uf = (x) => (cfg() === 1 ? x : 1.6 - x);
+const vf = Math.sin;
+const A = 0.3;
+const B = () => (STEP === 7 ? S.X() : 1.3);
+const u0 = () => uf(A), u1 = () => uf(B()), v0 = () => vf(A), v1 = () => vf(B());
+const xs = (i, n) => A + ((B() - A) * i) / n;
+const between = (lo, hi) => () => STEP >= lo && STEP <= hi;
+
+const poly = (pts, col, op, vis, dash, w) => board.create("polygon", pts, { fixed: true, highlight: false, vertices: { visible: false },
+  borders: { strokeColor: col, strokeWidth: w || (dash ? 2 : 1), dash: dash || 0 }, fillColor: col, fillOpacity: op, visible: vis });
+const seg = (p, q, col, w, vis, extra) => board.create("segment", [p, q], { strokeColor: col, strokeWidth: w, fixed: true, highlight: false, visible: vis, ...extra });
+const label = (x, y, txt, col, vis, ax) => board.create("text", [x, y, txt], { color: col, fontSize: 17, fixed: true, visible: vis,
+  anchorX: ax || "middle", anchorY: "middle" });
+const dot = (F, G) => board.create("point", [F, G], { visible: false });
+const f3 = (v) => v.toFixed(3);
+
+seg([0, 0], [1.72, 0], "#444", 2, at(1), { lastArrow: true });
+seg([0, 0], [0, 1.3], "#444", 2, at(1), { lastArrow: true });
+label(1.76, -0.06, "u", C.red, at(1)); label(-0.06, 1.28, "v", C.blue, at(1));
+
+const NS = 60;
+const curvePts = Array.from({ length: NS + 1 }, (_, i) => dot(() => uf(xs(i, NS)), () => vf(xs(i, NS))));
+const baseU = (F) => dot(F, () => 0), baseV = (G) => dot(() => 0, G);
+poly([baseU(u0), ...curvePts, baseU(u1)], C.orange, 0.35, between(2, 7));
+poly([baseV(v0), ...curvePts, baseV(v1)], C.green, 0.35, between(3, 7));
+const NB = 10;
+for (let i = 0; i < NB; i++) {
+  poly([dot(() => uf(xs(i, NB)), () => 0), dot(() => uf(xs(i + 1, NB)), () => 0), dot(() => uf(xs(i + 1, NB)), () => vf(xs(i, NB))), dot(() => uf(xs(i, NB)), () => vf(xs(i, NB)))], C.orange, 0, only(2), 0, 1.5);
+  poly([dot(() => 0, () => vf(xs(i, NB))), dot(() => uf(xs(i, NB)), () => vf(xs(i, NB))), dot(() => uf(xs(i, NB)), () => vf(xs(i + 1, NB))), dot(() => 0, () => vf(xs(i + 1, NB)))], C.green, 0, only(3), 0, 1.5);
+}
+poly([[0, 0], [u1, 0], [u1, v1], [0, v1]], C.purple, 0, at(4), 2, 3);
+poly([[0, 0], [u0, 0], [u0, v0], [0, v0]], C.purple, 0, at(4), 2, 3);
+board.create("curve", [(t) => uf(t), (t) => vf(t), A, () => B()], { strokeColor: "#222", strokeWidth: 3, highlight: false, visible: at(1) });
+board.create("point", [u0, v0], { name: "", size: 4, color: "#222", fixed: true, label: { visible: false } });
+board.create("point", [u1, v1], { name: "", size: 4, color: "#222", fixed: true, label: { visible: false } });
+seg([u0, 0], [u0, v0], "#888", 1, at(1), { dash: 2 }); seg([0, v0], [u0, v0], "#888", 1, at(1), { dash: 2 });
+seg([u1, 0], [u1, v1], "#888", 1, at(1), { dash: 2 }); seg([0, v1], [u1, v1], "#888", 1, at(1), { dash: 2 });
+label(() => u0(), -0.06, "u<sub>0</sub>", C.red, at(1)); label(() => u1(), -0.06, "u<sub>1</sub>", C.red, at(1));
+label(-0.06, () => v0(), "v<sub>0</sub>", C.blue, at(1)); label(-0.06, () => v1(), "v<sub>1</sub>", C.blue, at(1));
+label(() => u0() + (cfg() === 1 ? -0.06 : 0.07), () => v0() + (cfg() === 1 ? 0.06 : 0.0), "P<sub>0</sub>", "#222", at(1));
+label(() => u1() + (cfg() === 1 ? 0.07 : -0.06), () => v1() + 0.04, "P<sub>1</sub>", "#222", at(1));
+label(() => Math.min(u0(), u1()) / 2 + 0.02, () => (v0() + v1()) / 2 + 0.06, "∫u dv", C.green, between(3, 7));
+label(() => (u0() + u1()) / 2 + 0.1, () => v0() / 2 - 0.02, "∫v du", C.orange, between(2, 7));
+
+const IU = () => { let s = 0; const n = 4000; for (let i = 0; i < n; i++) { const a = xs(i, n), b = xs(i + 1, n); s += ((vf(a) + vf(b)) / 2) * (uf(b) - uf(a)); } return s; };
+const IV = () => { let s = 0; const n = 4000; for (let i = 0; i < n; i++) { const a = xs(i, n), b = xs(i + 1, n); s += ((uf(a) + uf(b)) / 2) * (vf(b) - vf(a)); } return s; };
+const L = (y, txt, col, vis) => label(0.12, y, txt, col, vis, "left");
+L(1.37, () => `∫ v du = ${f3(IU())}`, C.orange, at(2));
+L(1.29, () => `∫ u dv = ${f3(IV())}`, C.green, at(3));
+L(1.21, () => `[uv] = u<sub>1</sub>v<sub>1</sub> − u<sub>0</sub>v<sub>0</sub> = ${f3(u1() * v1() - u0() * v0())}`, C.purple, at(4));
+label(1.55, -0.17, "← drag b", C.blue, at(7), "left");
+
+// ---- checks ----
+const rnd = (a, b) => a + Math.random() * (b - a);
+const N5 = 500;
+const many = (fn) => Array.from({ length: N5 }).every(fn);
+selftest("Stieltjes sums: int v du + int u dv = u1 v1 - u0 v0 for random smooth monotone-or-not (u, v) (500 random)", () => many(() => {
+  const [p, q, a, b] = [rnd(-2, 2), rnd(-2, 2), rnd(-1, 0), rnd(0.2, 1.5)];
+  const u = (x) => Math.exp(p * x) + x, v = (x) => Math.sin(q * x) + 2, n = 3000; let s = 0;
+  for (let i = 0; i < n; i++) { const x0 = a + ((b - a) * i) / n, x1 = a + ((b - a) * (i + 1)) / n;
+    s += ((v(x0) + v(x1)) / 2) * (u(x1) - u(x0)) + ((u(x0) + u(x1)) / 2) * (v(x1) - v(x0)); }
+  return Math.abs(s - (u(b) * v(b) - u(a) * v(a))) < 1e-5; }));
+selftest("config 1 numbers: 0.688, 0.476, 1.164 = 1.253 - 0.089; x cos x identity", () => {
+  const s = STEP; setStep(2); const ok = Math.abs(IU() - 0.688) < 1e-3 && Math.abs(IV() - 0.476) < 1e-3 && Math.abs(IU() + IV() - 1.164) < 1e-3
+    && Math.abs(u1() * v1() - u0() * v0() - 1.164) < 1e-3 && Math.abs(1.3 * Math.sin(1.3) - 0.3 * Math.sin(0.3) - 1.253 + 0.089) < 1e-3
+    && Math.abs(1.3 * Math.sin(1.3) - 1.253) < 1e-3 && Math.abs(0.3 * Math.sin(0.3) - 0.089) < 1e-3; setStep(s); return ok; });
+selftest("config 2 (u = 1.6 - x): int v du = -0.688, int u dv = 0.593, [uv] = 0.289 - 0.384 = -0.095", () => {
+  const s = STEP; setStep(6); const ok = Math.abs(IU() + 0.688) < 1e-3 && Math.abs(IV() - 0.593) < 1e-3 && Math.abs(u1() * v1() - 0.289) < 1e-3
+    && Math.abs(u0() * v0() - 0.384) < 1e-3 && Math.abs(IU() + IV() + 0.095) < 1e-3 && u1() < u0() && v1() > v0(); setStep(s); return ok; });
+selftest("config 2 geometry: overlap area W of the two regions equals area under curve above v0 (cancels), T1 - S0 = [uv]", () => {
+  const s = STEP; setStep(6);
+  const T1 = u1() * (v1() - v0()), S0 = (u0() - u1()) * v0();
+  const W = IV() - T1, Wp = -IU() - S0;   // left-of-curve beyond u1; under-curve above v0
+  const ok = Math.abs(W - Wp) < 1e-4 && Math.abs(T1 - S0 - (u1() * v1() - u0() * v0())) < 1e-9; setStep(s); return ok; });
+selftest("config 1 geometry: L-shape area = big rectangle - small rectangle (500 random b)", () => many(() => { const b = rnd(0.5, 1.5);
+  let sU = 0, sV = 0; const n = 2000;
+  for (let i = 0; i < n; i++) { const x0 = 0.3 + ((b - 0.3) * i) / n, x1 = 0.3 + ((b - 0.3) * (i + 1)) / n;
+    sU += ((Math.sin(x0) + Math.sin(x1)) / 2) * (x1 - x0); sV += ((x0 + x1) / 2) * (Math.sin(x1) - Math.sin(x0)); }
+  return Math.abs(sU + sV - (b * Math.sin(b) - 0.3 * Math.sin(0.3))) < 1e-5; }));
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>

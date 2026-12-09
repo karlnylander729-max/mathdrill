@@ -1,0 +1,351 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subsequences, limit points, and Bolzano–Weierstrass by halving</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>Subsequences, limit points, and Bolzano–Weierstrass by halving</h1>
+<div id="question">Take $s_n = (-1)^n\left(1 + \frac1n\right)$ for $n \in \mathbb{N} = \{1, 2, 3, \dots\}$. A <b>subsequence</b> is $s_{n_k}$ with $n_1 < n_2 < n_3 < \cdots$. A <b>limit point</b> is the limit of some subsequence.
+<b>Does $s_n$ converge? And why does every bounded sequence have a convergent subsequence?</b>
+Colours: <span class="blue">even terms $s_{2k}$</span>, <span class="red">odd terms $s_{2k-1}$</span>, <span class="green">limit points</span>, <span class="orange">$\varepsilon$</span>, <span class="purple">$k_0$ and $n_k$</span>, <span class="teal">halving intervals</span>.</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step>Plot the dots $(n, s_n)$. They jump between two groups. Even $n$ gives positive values near $1$. Odd $n$ gives negative values near $-1$. Does $s_n$ settle on one number?</step>
+<step>Keep only the even terms: $n_k = 2k$. This gives the <span class="blue">subsequence $s_{2k} = 1 + \frac{1}{2k}$</span>. It converges to <span class="green">$1$</span>. Take <span class="orange">$\varepsilon = 0.1$</span>. Then $|s_{2k} - 1| = \frac{1}{2k} < \varepsilon \iff k > 5$. So <span class="purple">$k_0 = 6$</span>, and $n_{k_0} = 12$. The term $s_{10} = 1.1$ is on the edge, so it is not inside.</step>
+<step>Keep only the odd terms: $n_k = 2k - 1$. This gives the <span class="red">subsequence $s_{2k-1} = -1 - \frac{1}{2k-1}$</span>. It converges to <span class="green">$-1$</span>. At <span class="orange">$\varepsilon = 0.1$</span>: $\frac{1}{2k-1} < 0.1 \iff k > 5.5$. So <span class="purple">$k_0 = 6$</span>, and $n_{k_0} = 11$. Both $1$ and $-1$ are <span class="green">limit points</span>.</step>
+<step><b>Second configuration: the whole sequence.</b> A convergent sequence has exactly one limit point. Here there are two. So $s_n$ diverges. See it directly: slide a candidate limit <span class="green">$\ell$</span> with a band of radius <span class="orange">$\varepsilon = 0.5$</span>. The band is only 1 wide. The two groups are more than 2 apart. So the band always misses one group. Infinitely many terms stay outside, for every <span class="green">$\ell$</span>.</step>
+<step>Bolzano–Weierstrass. The sequence is bounded: $-2 \le s_n \le 2$. Cut $[-2, 2]$ in half at $0$. Each half holds infinitely many terms. The left half holds all <span class="red">odd terms</span>. The right half holds all <span class="blue">even terms</span>. The rule: keep the right half if it has infinitely many terms. This keeps <span class="teal">$[0, 2]$</span>.</step>
+<step>Repeat. Keep the right half if it holds infinitely many terms. Otherwise keep the left half. The <span class="teal">intervals</span> are $[0,2]$, $[1,2]$, $[1,1.5]$, $[1,1.25], \dots$ Each has length $\frac{4}{2^k}$. Pick $n_k$ as the first index after $n_{k-1}$ with <span class="purple">$s_{n_k}$</span> in the $k$-th interval. Slide $k$ to see the intervals shrink onto <span class="green">$1$</span>.</step>
+<step><b>Other choice: keep the left half first.</b> The rule now prefers the left half. The <span class="teal">intervals</span> are $[-2,0]$, $[-2,-1]$, $[-1.5,-1]$, $[-1.25,-1], \dots$ They shrink onto <span class="green">$-1$</span>. The halving rule decides which limit point we find. Both exist, as the second configuration showed.</step>
+<step payoff><b>Payoff.</b> Write the $k$-th interval as $[a_k, b_k]$.
+<br>$$a_k \le s_{n_k} \le b_k, \qquad b_k - a_k = \tfrac{b-a}{2^k} \to 0.$$
+$a_k$ increases and is bounded above. $b_k$ decreases and is bounded below. So both converge to the same $\ell$. By the Sandwich Theorem, <span class="purple">$s_{n_k}$</span> $\to \ell$.
+<br>So every bounded sequence has a convergent subsequence. If $s_n \to \ell$, every subsequence has limit $\ell$. Two limit points mean divergence.</step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const NMAX = 40, LO = -1.5, HI = 1.5;
+const board = JXG.JSXGraph.initBoard("board", { boundingbox: [-3, 2.5, 42, -2.5], axis: true, keepAspectRatio: false,
+  showCopyright: false, showNavigation: false });
+const sf = (n) => (n % 2 === 0 ? 1 : -1) * (1 + 1 / n);
+let cand = 0.2, K = 4;
+const EPS_SUB = 0.1, EPS_DIV = 0.5;
+const inside = (v, c, e) => Math.abs(v - c) < e - 1e-12;
+
+// halving chains
+const infinite = (a, b) => { for (let n = 20001; n <= 20010; n++) { const v = sf(n); if (v >= a && v <= b) return true; } return false; };
+const KMAX = 6;
+const chain = (preferRight) => {
+  let a = -2, b = 2, prev = 0; const out = [{ k: 0, a, b, n: 0 }];
+  for (let k = 1; k <= KMAX; k++) {
+    const m = (a + b) / 2;
+    const first = preferRight ? [m, b] : [a, m], second = preferRight ? [a, m] : [m, b];
+    [a, b] = infinite(first[0], first[1]) ? first : second;
+    let n = prev + 1; while (!(sf(n) >= a && sf(n) <= b)) n++;
+    prev = n; out.push({ k, a, b, n });
+  }
+  return out;
+};
+const CH = { R: chain(true), L: chain(false) };
+const cur = () => (STEP === 7 ? CH.L : CH.R);
+
+// sliders
+const mkctl = (html) => { const d = document.createElement("div"); d.style.cssText = "margin:0 0 10px;font-size:15px;display:none"; d.innerHTML = html; document.getElementById("nav").after(d); return d; };
+const ctlL = mkctl('<b style="color:#2e7d32">ℓ</b> <input type="range" min="' + LO + '" max="' + HI + '" step="0.05" value="0.2" style="width:260px;vertical-align:middle"> <span class="out"></span>');
+const ctlK = mkctl('<b style="color:#00838f">k</b> <input type="range" min="0" max="' + KMAX + '" step="1" value="4" style="width:260px;vertical-align:middle"> <span class="out"></span>');
+ctlL.querySelector("input").addEventListener("input", (e) => { cand = Number(e.target.value); board.update(); });
+ctlK.querySelector("input").addEventListener("input", (e) => { K = Number(e.target.value); board.update(); });
+const outsideCount = (c) => { let k = 0; for (let n = 20; n <= 40; n++) if (!inside(sf(n), c, EPS_DIV)) k++; return k; };
+
+// halving strips (steps 5-7)
+const stripVis = (lvl) => () => (STEP === 5 ? lvl === 1 : (STEP === 6 || STEP === 7) && lvl <= K && lvl >= 1);
+for (let lvl = 1; lvl <= KMAX; lvl++) {
+  const row = () => cur()[lvl];
+  board.create("polygon", [[-3, () => row().a], [42, () => row().a], [42, () => row().b], [-3, () => row().b]],
+    { fixed: true, highlight: false, vertices: { visible: false }, fillColor: C.teal, fillOpacity: 0.10,
+      borders: { strokeColor: C.teal, strokeWidth: 1.5 }, visible: stripVis(lvl) });
+}
+// step 5: the discarded left half
+board.create("polygon", [[-3, -2], [42, -2], [42, 0], [-3, 0]], { fixed: true, highlight: false, vertices: { visible: false },
+  fillColor: C.teal, fillOpacity: 0.06, borders: { strokeColor: C.teal, strokeWidth: 1, dash: 2 }, visible: only(5) });
+board.create("text", [41.5, 1.75, "right half [0, 2]: all even terms, infinitely many"], { color: C.teal, fontSize: 14, fixed: true, anchorX: "right", visible: only(5) });
+board.create("text", [41.5, -1.75, "left half [−2, 0]: all odd terms, infinitely many"], { color: C.teal, fontSize: 14, fixed: true, anchorX: "right", visible: only(5) });
+board.create("text", [41.5, 0.15, () => "bounded: −2 ≤ s_n ≤ 2"], { color: C.grey, fontSize: 14, fixed: true, anchorX: "right", visible: only(5) });
+board.create("text", [41.5, () => (STEP === 7 ? -0.5 : 0.5), () => `k = ${K}: interval [${cur()[K].a}, ${cur()[K].b}]`],
+  { color: C.teal, fontSize: 15, fixed: true, anchorX: "right", visible: () => STEP === 6 || STEP === 7 });
+
+// bands around limit points / candidate
+const band = (c, e, vis) => board.create("polygon", [[-3, () => c() - e], [42, () => c() - e], [42, () => c() + e], [-3, () => c() + e]],
+  { fixed: true, highlight: false, vertices: { visible: false }, fillColor: C.orange, fillOpacity: 0.16, borders: { strokeColor: C.orange, strokeWidth: 1.5 }, visible: vis });
+band(() => 1, EPS_SUB, () => STEP === 2 || STEP === 3);
+band(() => -1, EPS_SUB, only(3));
+band(() => cand, EPS_DIV, only(4));
+const hline = (y, vis) => board.create("line", [[0, y], [1, y]], { strokeColor: C.green, strokeWidth: 2, dash: 2, fixed: true, highlight: false, visible: vis });
+hline(() => 1, () => STEP >= 2 && STEP !== 4 && STEP !== 7);
+hline(() => 1, () => STEP === 8);
+hline(() => -1, () => STEP === 3 || STEP >= 7);
+hline(() => cand, only(4));
+const tag = (y, txt, col, vis) => board.create("text", [41.5, y, txt], { color: col, fontSize: 15, fixed: true, anchorX: "right", anchorY: "middle", visible: vis });
+tag(() => 1.2, "limit point 1", C.green, () => STEP >= 2 && STEP <= 3);
+tag(() => -1.2, "limit point −1", C.green, () => STEP === 3);
+tag(() => cand + 0.62, "ℓ + ε", C.orange, only(4));
+tag(() => cand - 0.62, "ℓ − ε", C.orange, only(4));
+tag(() => 1.2 + 0.15, "ε = 0.1", C.orange, () => false);
+
+// dots
+const colOf = (n) => (n % 2 ? C.red : C.blue);
+for (let n = 1; n <= NMAX; n++) {
+  const fill = () => {
+    const c = colOf(n);
+    if (STEP === 1) return "#444";
+    if (STEP === 2) return n % 2 ? "#bbb" : (inside(sf(n), 1, EPS_SUB) ? c : "#fff");
+    if (STEP === 3) return inside(sf(n), n % 2 ? -1 : 1, EPS_SUB) ? c : "#fff";
+    if (STEP === 4) return inside(sf(n), cand, EPS_DIV) ? c : "#fff";
+    return c;
+  };
+  const edge = () => (STEP === 1 ? "#444" : STEP === 2 && n % 2 ? "#bbb" : colOf(n));
+  board.create("point", [n, sf(n)], { size: 3.5, name: "", withLabel: false, fixed: true, highlight: false,
+    strokeColor: edge, strokeWidth: 1.5, fillColor: fill });
+}
+
+// k0 markers (steps 2, 3)
+const ring = (x, y, vis) => board.create("point", [x, y, ], { size: 7, face: "o", fillColor: "none", strokeColor: C.purple, strokeWidth: 2.5, name: "", fixed: true, highlight: false, visible: vis });
+ring(12, sf(12), () => STEP === 2 || STEP === 3);
+ring(11, sf(11), only(3));
+const dash = (x, y0, y1, vis) => board.create("segment", [[x, y0], [x, y1]], { strokeColor: C.purple, strokeWidth: 2, dash: 2, fixed: true, highlight: false, visible: vis });
+dash(12, sf(12), 2.5, () => STEP === 2 || STEP === 3);
+dash(11, sf(11), -2.5, only(3));
+board.create("text", [12.4, 2.2, "k₀ = 6, n = 12"], { color: C.purple, fontSize: 15, fixed: true, visible: () => STEP === 2 || STEP === 3 });
+board.create("text", [11.4, -2.2, "k₀ = 6, n = 11"], { color: C.purple, fontSize: 15, fixed: true, visible: only(3) });
+// step 4 counter
+board.create("text", [14, 2.3, () => `n = 20…40 outside the band: ${outsideCount(cand)} of 21`], { color: C.orange, fontSize: 15, fixed: true, visible: only(4) });
+// steps 6-7: chosen n_k
+for (let k = 1; k <= KMAX; k++) {
+  const n = () => cur()[k].n;
+  board.create("point", [n, () => sf(n())], { size: 8, face: "o", fillColor: "none", strokeColor: C.purple, strokeWidth: 2.5, name: "", fixed: true, highlight: false,
+    visible: () => (STEP === 6 || STEP === 7) && k <= K });
+}
+board.create("text", [14, () => (STEP === 7 ? -0.9 : 0.9), () => "chosen n_k: " + cur().slice(1, K + 1).map((r) => r.n).join(", ")], { color: C.purple, fontSize: 15, fixed: true, visible: () => (STEP === 6 || STEP === 7) && K >= 1 });
+board.create("text", [-2.7, 2.3, "s_n"], { color: C.grey, fontSize: 16, fixed: true });
+
+onStep((n) => {
+  ctlL.style.display = n === 4 ? "block" : "none";
+  ctlK.style.display = n === 6 || n === 7 ? "block" : "none";
+  ctlL.querySelector("input").value = cand; ctlK.querySelector("input").value = K;
+  board.update();
+});
+setInterval(() => {
+  ctlL.querySelector(".out").textContent = "= " + cand.toFixed(2);
+  const r = cur()[K]; ctlK.querySelector(".out").textContent = "= " + K + "   [" + r.a + ", " + r.b + "]";
+}, 100);
+
+// ---- checks ----
+selftest("bounded: |s_n| <= 2 for 20000 terms, s_1 = -2, s_2 = 1.5", () => {
+  for (let n = 1; n <= 20000; n++) if (Math.abs(sf(n)) > 2) return false; return sf(1) === -2 && sf(2) === 1.5; });
+selftest("even terms -> 1 and odd terms -> -1; k0 (brute force) for 300 random eps: even k0 = floor(1/(2eps))+1, odd terms inside from k0", () =>
+  Array.from({ length: 300 }).every(() => { const e = 0.02 + Math.random() * 0.8;
+    const ke = (() => { let last = 0; for (let k = 1; k <= 5000; k++) if (!inside(sf(2 * k), 1, e)) last = k; return last + 1; })();
+    const ko = (() => { let last = 0; for (let k = 1; k <= 5000; k++) if (!inside(sf(2 * k - 1), -1, e)) last = k; return last + 1; })();
+    return ke === Math.floor(1 / (2 * e)) + 1 && ko >= 1 && inside(sf(2 * ko - 1), -1, e); }));
+selftest("worked numbers eps 0.1: even k0 = 6 (n = 12), s_10 = 1.1 outside; odd k0 = 6 (n = 11), s_9 outside", () => {
+  const ke = (() => { let last = 0; for (let k = 1; k <= 5000; k++) if (!inside(sf(2 * k), 1, 0.1)) last = k; return last + 1; })();
+  const ko = (() => { let last = 0; for (let k = 1; k <= 5000; k++) if (!inside(sf(2 * k - 1), -1, 0.1)) last = k; return last + 1; })();
+  return ke === 6 && ko === 6 && 2 * ke === 12 && 2 * ko - 1 === 11 && !inside(sf(10), 1, 0.1) && !inside(sf(9), -1, 0.1); });
+selftest("divergence: for 2000 candidate ell in [-3,3], some pair n, n' >= 20 differs by > 2, so max distance >= 1 > eps = 0.5; at least 10 of 21 outside", () =>
+  Array.from({ length: 2000 }).every(() => { const c = -3 + Math.random() * 6;
+    return Math.abs(sf(20) - sf(21)) > 2 && Math.max(Math.abs(sf(20) - c), Math.abs(sf(21) - c)) >= 1 && outsideCount(c) >= 10; }));
+selftest("halving chains: right-first = [0,2],[1,2],[1,1.5],[1,1.25],[1,1.125],[1,1.0625] with n_k = 2,4,6,8,10,16", () => {
+  const exp = [[0, 2], [1, 2], [1, 1.5], [1, 1.25], [1, 1.125], [1, 1.0625]], ns = [2, 4, 6, 8, 10, 16];
+  return CH.R.slice(1).every((r, i) => r.a === exp[i][0] && r.b === exp[i][1] && r.n === ns[i]); });
+selftest("halving chains: left-first = [-2,0],[-2,-1],[-1.5,-1],[-1.25,-1],[-1.125,-1],[-1.0625,-1] with n_k = 1,3,5,7,9,17", () => {
+  const exp = [[-2, 0], [-2, -1], [-1.5, -1], [-1.25, -1], [-1.125, -1], [-1.0625, -1]], ns = [1, 3, 5, 7, 9, 17];
+  return CH.L.slice(1).every((r, i) => r.a === exp[i][0] && r.b === exp[i][1] && r.n === ns[i]); });
+selftest("each chain interval has width 4/2^k, holds infinitely many terms, contains s_{n_k}, and n_k strictly increases", () =>
+  [CH.R, CH.L].every((ch) => ch.slice(1).every((r, i) => approx(r.b - r.a, 4 / Math.pow(2, r.k)) && infinite(r.a, r.b) && sf(r.n) >= r.a && sf(r.n) <= r.b && (i === 0 || r.n > ch[i].n))));
+selftest("step 5: both halves [-2,0] and [0,2] hold infinitely many terms; step-5 interval is [0,2]", () => infinite(-2, 0) && infinite(0, 2) && CH.R[1].a === 0 && CH.R[1].b === 2);
+selftest("subsequence s_{n_k} of the chains converges: |s_{n_6} - limit| small (R -> 1, L -> -1)", () => Math.abs(sf(CH.R[6].n) - 1) <= 0.0625 && Math.abs(sf(CH.L[6].n) + 1) <= 0.0625);
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>

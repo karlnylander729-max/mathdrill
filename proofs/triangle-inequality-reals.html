@@ -1,0 +1,344 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why |a + b| \le |a| + |b|: walking on the number line</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>Why $|a + b| \le |a| + |b|$: walking on the number line</h1>
+<div id="question">Walk on the number line. First take a step <span class="blue">$a$</span>, then a step <span class="red">$b$</span>. You end at <span class="orange">$a + b$</span>.
+<b>How does the distance $|a + b|$ from the start compare with the length $|a| + |b|$ that you walked?</b>
+Colours: <span class="blue">$a$</span> blue; <span class="red">$b$</span> red; <span class="orange">$a+b$</span> orange; <span class="green">$a-b$</span> green; <span class="purple">$\big||a|-|b|\big|$</span> purple; <span class="teal">$\varepsilon$</span> teal; grey = steps that cancel.</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step>Take $a = 3$ and $b = 2$. Draw the step <span class="blue">$a$</span> from $0$. Then draw <span class="red">$b$</span> from where <span class="blue">$a$</span> ends. The length of the walk is $|a| + |b| = 3 + 2 = 5$.</step>
+<step><b>Same signs.</b> Both steps point right. The walk never turns back. So the distance from the start equals the length of the walk:
+$$|{\color{#ef6c00}a + b}| = |{\color{#1565c0}a}| + |{\color{#c62828}b}| \quad (5 = 3 + 2).$$
+This is the same for two negative numbers: both steps point left.</step>
+<step><b>Second configuration: opposite signs.</b> Now $a = 3$ and $b = -2$. The step <span class="red">$b$</span> points left. It walks back over a part of <span class="blue">$a$</span> (grey). That part cancels. You end at $a + b = 1$.
+$$|{\color{#ef6c00}a + b}| = 1 < 5 = |{\color{#1565c0}a}| + |{\color{#c62828}b}|.$$
+The walk loses $2 \cdot 2 = 4$: the grey part, counted once forward and once backward.</step>
+<step><b>The reverse form.</b> Now compare three distances on the line: $|a|$ from $0$ to <span class="blue">$a$</span>, $|b|$ from $0$ to <span class="red">$b$</span>, and <span class="green">$|a - b|$</span> between <span class="blue">$a$</span> and <span class="red">$b$</span>. Take $a = 4$, $b = 1$ (same side). The purple bar is the gap $\big||a| - |b|\big|$ between the two lengths $|a|$ and $|b|$.
+$$\big||a| - |b|\big| = 3 = |a - b|.$$
+Same side: equality again.</step>
+<step><b>Second configuration: opposite sides.</b> Now $a = 4$ and $b = -1$. The length $|b| = 1$ is the mirror image of <span class="red">$b$</span> (hollow dot). The purple bar still measures $\big||a| - |b|\big| = 3$. But <span class="green">$|a - b|$</span> must cross $0$:
+$$\big||a| - |b|\big| = 3 < 5 = |a - b|.$$
+The distance between two points is at least the difference of their distances from $0$.</step>
+<step><b>Where the reverse form comes from.</b> Write $a = (a - b) + b$. Walk from $0$ to <span class="red">$b$</span>, then from <span class="red">$b$</span> to <span class="blue">$a$</span> with the <span class="green">step $a - b$</span>. The triangle inequality for this walk gives
+$$|{\color{#1565c0}a}| \le |{\color{#2e7d32}a-b}| + |{\color{#c62828}b}| \quad\Longrightarrow\quad |a| - |b| \le |a - b|.$$
+Swap the roles of $a$ and $b$ to get $|b| - |a| \le |a - b|$. Together: $\big||a| - |b|\big| \le |a - b|$.</step>
+<step><b>Use in an $\varepsilon$-proof.</b> Let $|p - L| < \tfrac{\varepsilon}{2}$ and $|q - L| < \tfrac{\varepsilon}{2}$. Walk from $p$ to $L$ (step <span class="blue">$a = L - p$</span>), then from $L$ to $q$ (step <span class="red">$b = q - L$</span>). The end is <span class="orange">$a + b = q - p$</span>:
+$$|p - q| \le |L - p| + |q - L| < \tfrac{\varepsilon}{2} + \tfrac{\varepsilon}{2} = {\color{#00838f}\varepsilon}.$$
+The reverse form gives $\big||p| - |L|\big| \le |p - L|$. So if $p_n \to L$, then $|p_n| \to |L|$.</step>
+<step payoff><b>Payoff.</b>
+$$|a + b| \le |a| + |b| \qquad \big||a| - |b|\big| \le |a - b|$$
+Equality holds when $a$ and $b$ have the same sign (or one is $0$). With opposite signs, the gap is $2\min(|a|, |b|)$. <b>Drag the blue and red dots</b> in the lower picture. The upper picture follows the same $a$ and $b$.</step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const board = JXG.JSXGraph.initBoard("board", { boundingbox: [-7.2, 9.6, 7.2, -1.2], axis: false, keepAspectRatio: true,
+  showCopyright: false, showNavigation: false, pan: { enabled: false }, zoom: { enabled: false } });
+const base = { fixed: true, highlight: false };
+const PURPLE = C.purple, GREY = "#9e9e9e";
+const f = (x) => { const r = Math.round(x * 10) / 10; return (r < 0 ? "−" : "") + String(Math.abs(r)); };
+const cmp = (x, y) => (Math.abs(x - y) < 1e-9 ? "=" : x < y ? "<" : ">");
+const V = { a: 3, b: 2 };
+const CFG = { 1: [3, 2], 2: [3, 2], 3: [3, -2], 4: [4, 1], 5: [4, -1], 6: [4, -1], 7: [1.4, 1.5], 8: [3, -2] };
+const sumOn = () => [1, 2, 3, 8].includes(STEP), diffOn = () => [4, 5, 8].includes(STEP), refOn = only(6), epsOn = only(7);
+const Y_SUM = () => (STEP === 8 ? 5.8 : 3.4), Y_DIFF = () => (STEP === 8 ? 0.9 : 2.4), Y_ONE = 3.4;
+
+// ---- number line band ----
+function axisBand(y0, vis) {
+  board.create("arrow", [[-6.9, y0], [6.9, y0]], { ...base, strokeColor: "#444", strokeWidth: 1.5, visible: vis });
+  for (let t = -6; t <= 6; t++) {
+    board.create("segment", [[t, () => y0() - 0.1], [t, () => y0() + 0.1]], { ...base, strokeColor: "#444", strokeWidth: 1.2, visible: vis });
+    board.create("text", [t, () => y0() - 0.42, f(t)], { ...base, fontSize: 14, color: "#444", anchorX: "middle", anchorY: "middle", visible: vis });
+  }
+}
+const arrow = (p, q, col, vis, w = 4) => board.create("segment", [p, q], { ...base, strokeColor: col, strokeWidth: w, visible: vis, lastArrow: { type: 2, size: 5 } });
+const txt = (x, y, s, col, vis, size = 15) => board.create("text", [x, y, s], { ...base, fontSize: size, color: col, anchorX: "middle", anchorY: "middle", visible: vis });
+const dot = (x, y, col, vis, filled = true, size = 5) => board.create("point", [x, y], { ...base, size, strokeColor: col, strokeWidth: 2, fillColor: filled ? col : "#fff", fillOpacity: 1, withLabel: false, visible: vis });
+
+// ---- chain band: step u from x0, then step v; result w = u + v ----
+function chainBand(o) {
+  const { vis, y0, x0, uv, cols, names, showW } = o;
+  const r1 = () => y0() + 2.4, r2 = () => y0() + 1.6, r3 = () => y0() + 0.8;
+  const u = () => uv()[0], v = () => uv()[1], p1 = () => x0() + u(), p2 = () => x0() + u() + v();
+  axisBand(y0, vis);
+  [x0, p1, p2].forEach((px, i) => {
+    board.create("segment", [[px, y0], [px, i === 0 ? r1 : i === 1 ? r2 : r3]], { ...base, strokeColor: "#bbb", strokeWidth: 1, dash: 3, visible: () => vis() && (i < 2 || showW()) });
+  });
+  arrow([x0, r1], [p1, r1], cols[0], vis); arrow([p1, r2], [p2, r2], cols[1], vis);
+  arrow([x0, r3], [p2, r3], cols[2], () => vis() && showW(), 5);
+  const lbl = (xf, yf, nm, vf, col, vs, dy) => txt(xf, () => yf() + dy, () => `${nm} = ${f(vf())}`, col, vs);
+  lbl(() => x0() + u() / 2, r1, names[0], u, cols[0], vis, 0.3); lbl(() => p1() + v() / 2, r2, names[1], v, cols[1], vis, -0.3);
+  lbl(() => x0() + (u() + v()) / 2, r3, names[2], () => u() + v(), cols[2], () => vis() && showW(), -0.3);
+  dot(x0, y0, "#444", vis); dot(p1, y0, cols[0], vis); dot(p2, y0, cols[2], () => vis() && showW());
+  // overlap of the two steps (cancellation)
+  const lo = () => Math.max(Math.min(x0(), p1()), Math.min(p1(), p2())), hi = () => Math.min(Math.max(x0(), p1()), Math.max(p1(), p2()));
+  board.create("polygon", [[lo, r2], [hi, r2], [hi, r1], [lo, r1]], { ...base, vertices: { visible: false }, fillColor: GREY, fillOpacity: 0.5,
+    borders: { strokeColor: GREY, strokeWidth: 1 }, visible: () => vis() && o.shade && hi() - lo() > 1e-9 });
+  txt(() => (lo() + hi()) / 2, () => (r1() + r2()) / 2, "cancels", "#555", () => vis() && o.shade && hi() - lo() > 1e-9, 14);
+  txt(0, () => y0() + 3.35, o.banner, "#222", vis, 18);
+}
+const sumVals = () => [V.a, V.b];
+const sumBanner = () => {
+  const { a, b } = V, L = Math.abs(a) + Math.abs(b), D = Math.abs(a + b);
+  if (STEP === 1) return `walk: |a| + |b| = ${f(Math.abs(a))} + ${f(Math.abs(b))} = ${f(L)}`;
+  return `|a + b| = ${f(D)}  ${cmp(D, L)}  ${f(L)} = |a| + |b|`;
+};
+const COLS_SUM = [C.blue, C.red, C.orange];
+chainBand({ vis: sumOn, y0: Y_SUM, x0: () => 0, uv: sumVals, cols: COLS_SUM, names: ["a", "b", "a + b"], showW: () => STEP !== 1, shade: true, banner: sumBanner });
+// step 6: a = (a - b) + b, walk b first then a - b
+chainBand({ vis: () => refOn(), y0: () => Y_ONE, x0: () => 0, uv: () => [V.b, V.a - V.b], cols: [C.red, C.green, C.blue],
+  names: ["b", "a − b", "a"], showW: () => true, shade: false,
+  banner: () => `|a| = ${f(Math.abs(V.a))}  ${cmp(Math.abs(V.a), Math.abs(V.b) + Math.abs(V.a - V.b))}  ${f(Math.abs(V.b) + Math.abs(V.a - V.b))} = |b| + |a − b|` });
+// step 7: epsilon use, start at p, then L, then q
+const EPS = 4, Lq = 2, Pp = 0.6, Qq = 3.5;
+chainBand({ vis: epsOn, y0: () => Y_ONE, x0: () => Pp, uv: () => [Lq - Pp, Qq - Lq], cols: COLS_SUM, names: ["a", "b", "a + b"], showW: () => true, shade: false,
+  banner: () => { const d = Math.abs(Qq - Pp); return `|a + b| = ${f(d)} ${cmp(d, EPS)} ${f(EPS)} = ε`; } });
+board.create("segment", [[Lq - EPS / 2, () => Y_ONE], [Lq + EPS / 2, () => Y_ONE]], { ...base, strokeColor: C.teal, strokeWidth: 10, strokeOpacity: 0.35, visible: epsOn });
+txt(Lq, Y_ONE - 0.95, "L", "#222", epsOn, 16); txt(Pp, Y_ONE - 0.95, "p", C.blue, epsOn, 16); txt(Qq, Y_ONE - 0.95, "q", C.red, epsOn, 16);
+txt(Lq - EPS / 2, Y_ONE - 1.5, "L − ε/2", C.teal, epsOn, 14); txt(Lq + EPS / 2, Y_ONE - 1.5, "L + ε/2", C.teal, epsOn, 14);
+
+// ---- diff band: |a|, |b|, |a - b|, and the purple gap ----
+const D = (k) => () => Y_DIFF() + k;
+axisBand(Y_DIFF, diffOn);
+const absA = () => Math.abs(V.a), absB = () => Math.abs(V.b);
+arrow([0, D(3)], [() => V.a, D(3)], C.blue, diffOn); arrow([0, D(2.2)], [() => V.b, D(2.2)], C.red, diffOn);
+board.create("segment", [[() => V.b, D(1.4)], [() => V.a, D(1.4)]], { ...base, strokeColor: C.green, strokeWidth: 5, visible: diffOn });
+board.create("segment", [[absB, D(0.6)], [absA, D(0.6)]], { ...base, strokeColor: PURPLE, strokeWidth: 5, visible: diffOn });
+[["a", () => V.a, D(3), C.blue], ["b", () => V.b, D(2.2), C.red]].forEach(([nm, xf, yf, col]) =>
+  board.create("segment", [[xf, () => Y_DIFF()], [xf, yf]], { ...base, strokeColor: "#bbb", strokeWidth: 1, dash: 3, visible: diffOn }));
+dot(absA, D(0.6), C.blue, diffOn, () => V.a >= 0 && false); dot(absB, D(0.6), C.red, diffOn, false);
+dot(() => V.a, D(1.4), C.green, diffOn); dot(() => V.b, D(1.4), C.green, diffOn);
+const dl = (xf, yf, s, col, vis, dy = 0.3) => txt(xf, () => yf() + dy, s, col, vis);
+dl(() => V.a / 2, D(3), () => `|a| = ${f(absA())}`, C.blue, diffOn);
+dl(() => V.b / 2, D(2.2), () => `|b| = ${f(absB())}`, C.red, diffOn);
+dl(() => (V.a + V.b) / 2, D(1.4), () => `|a − b| = ${f(Math.abs(V.a - V.b))}`, C.green, diffOn);
+dl(() => (absA() + absB()) / 2, D(0.6), () => `||a| − |b|| = ${f(Math.abs(absA() - absB()))}`, PURPLE, diffOn, -0.32);
+txt(0, () => Y_DIFF() + 3.75, () => `||a| − |b|| = ${f(Math.abs(absA() - absB()))}  ${cmp(Math.abs(absA() - absB()), Math.abs(V.a - V.b))}  ${f(Math.abs(V.a - V.b))} = |a − b|`, "#222", diffOn, 18);
+// mirror hint for a negative b (steps 4-8): dashed arc from b to |b|
+board.create("segment", [[() => V.b, D(2.2)], [absB, D(0.6)]], { ...base, strokeColor: C.red, strokeWidth: 1, dash: 2, visible: () => diffOn() && V.b < 0 });
+board.create("segment", [[() => V.a, D(3)], [absA, D(0.6)]], { ...base, strokeColor: C.blue, strokeWidth: 1, dash: 2, visible: () => diffOn() && V.a < 0 });
+
+// ---- draggable points (payoff only) ----
+const clamp = (x) => Math.max(-6, Math.min(6, Math.round(x * 10) / 10));
+const PA = board.create("point", [3, 3.9], { name: "", size: 7, color: C.blue, fillColor: C.blue, withLabel: false, visible: false, snapToGrid: false });
+const PB = board.create("point", [-2, 3.1], { name: "", size: 7, color: C.red, fillColor: C.red, withLabel: false, visible: false });
+PA.on("drag", () => { V.a = clamp(PA.X()); PA.moveTo([V.a, Y_DIFF() + 3]); });
+PB.on("drag", () => { V.b = clamp(PB.X()); PB.moveTo([V.b, Y_DIFF() + 2.2]); });
+onStep((n) => {
+  [V.a, V.b] = CFG[n];
+  const on = n === 8;
+  PA.moveTo([V.a, Y_DIFF() + 3]); PB.moveTo([V.b, Y_DIFF() + 2.2]);
+  PA.setAttribute({ visible: on, fixed: !on }); PB.setAttribute({ visible: on, fixed: !on });
+  if (on) { V.a = 3; V.b = -2; PA.moveTo([V.a, Y_DIFF() + 3]); PB.moveTo([V.b, Y_DIFF() + 2.2]); }
+});
+
+// ---- checks ----
+const R = () => (Math.random() - 0.5) * 20;
+selftest("|a + b| ≤ |a| + |b| for 1000 random pairs", () => Array.from({ length: 1000 }).every(() => { const a = R(), b = R(); return Math.abs(a + b) <= Math.abs(a) + Math.abs(b) + 1e-12; }));
+selftest("equality iff ab ≥ 0; with ab < 0 the gap is 2·min(|a|,|b|) (1000 pairs)", () => Array.from({ length: 1000 }).every(() => {
+  const a = R(), b = R(), gap = Math.abs(a) + Math.abs(b) - Math.abs(a + b);
+  return a * b >= 0 ? Math.abs(gap) < 1e-9 : approx(gap, 2 * Math.min(Math.abs(a), Math.abs(b)), 1e-9); }));
+selftest("||a| − |b|| ≤ |a − b| for 1000 random pairs, gap 0 on the same side and 2·min on opposite sides", () => Array.from({ length: 1000 }).every(() => {
+  const a = R(), b = R(), gap = Math.abs(a - b) - Math.abs(Math.abs(a) - Math.abs(b));
+  return gap >= -1e-9 && (a * b >= 0 ? Math.abs(gap) < 1e-9 : approx(gap, 2 * Math.min(Math.abs(a), Math.abs(b)), 1e-9)); }));
+selftest("derivation: |a| ≤ |a − b| + |b| and |b| ≤ |a − b| + |a| (1000 pairs)", () => Array.from({ length: 1000 }).every(() => {
+  const a = R(), b = R(); return Math.abs(a) <= Math.abs(a - b) + Math.abs(b) + 1e-12 && Math.abs(b) <= Math.abs(a - b) + Math.abs(a) + 1e-12; }));
+selftest("worked numbers: 3+2 → 5 = 5; 3−2 → 1 < 5 and 5 − 1 = 2·2; 4,1 → 3 = 3; 4,−1 → 3 < 5; 6 ≥ 4", () =>
+  Math.abs(3 + 2) === 5 && Math.abs(3 - 2) === 1 && 5 - 1 === 2 * 2 && Math.abs(4 - 1) === 3 && Math.abs(Math.abs(4) - Math.abs(1)) === 3 &&
+  Math.abs(4 + 1) === 5 && Math.abs(Math.abs(4) - Math.abs(-1)) === 3 && 1 + 5 === 6 && 6 >= 4);
+selftest("overlap of the two steps has length min(|a|,|b|) when ab < 0 and 0 otherwise (1000 pairs)", () => Array.from({ length: 1000 }).every(() => {
+  const a = R(), b = R(), lo = Math.max(Math.min(0, a), Math.min(a, a + b)), hi = Math.min(Math.max(0, a), Math.max(a, a + b)), len = Math.max(0, hi - lo);
+  return approx(len, a * b < 0 ? Math.min(Math.abs(a), Math.abs(b)) : 0, 1e-9); }));
+selftest("ε-example: p = 0.6, L = 2, q = 3.5, ε = 4 satisfy both hypotheses and |p − q| < ε", () =>
+  Math.abs(Pp - Lq) < EPS / 2 && Math.abs(Qq - Lq) < EPS / 2 && Math.abs(Pp - Qq) < EPS && approx(Math.abs(Pp - Qq), 2.9));
+selftest("ε-argument: |x − L| < ε/2 and |y − L| < ε/2 imply |x − y| < ε (1000 random)", () => Array.from({ length: 1000 }).every(() => {
+  const L = R(), e = Math.random() * 5 + 0.01, x = L + (Math.random() * 2 - 1) * e / 2 * 0.999, y = L + (Math.random() * 2 - 1) * e / 2 * 0.999; return Math.abs(x - y) < e; }));
+selftest("step 8 starts at a = 3, b = −2", () => { const s = STEP; setStep(8); const ok = V.a === 3 && V.b === -2; setStep(s); return ok; });
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>

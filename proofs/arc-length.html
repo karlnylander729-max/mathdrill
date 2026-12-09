@@ -1,0 +1,300 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why L = \int_a^b \sqrt{1 + f&#x27;(x)^2}\,dx: the curve is made of tiny hypotenuses</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>Why $L = \int_a^b \sqrt{1 + f'(x)^2}\,dx$: the curve is made of tiny hypotenuses</h1>
+<div id="question">A curve $y = f(x)$ runs from $x = a$ to $x = b$. A ruler cannot follow a bend.
+<b>How do we find the length $L$ of the curve?</b>
+Colours: the run <span class="blue">$dx$</span> is blue, the rise <span class="red">$dy = f'(x)\,dx$</span> is red, the piece of curve <span class="green">$ds$</span> and the length <span class="green">$L$</span> are green.</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step>Take $f(x) = x^2$ on $[0, 1.5]$. A ruler cannot measure the bend. Replace the curve by short straight pieces, which a ruler can measure.</step>
+<step>Cut $[0, 1.5]$ into 5 pieces of width <span class="blue">$dx = 0.3$</span>. Join the points on the curve by straight chords. The 5 chords have total length $2.819$. We now improve this.</step>
+<step>Zoom into one chord. It is the hypotenuse of a right triangle. The horizontal leg is <span class="blue">$dx$</span>. The vertical leg is the rise <span class="red">$dy$</span>. The hypotenuse is the piece <span class="green">$ds$</span>.
+$$ds^2 = {\color{#1565c0}dx}^2 + {\color{#c62828}dy}^2.$$
+Here $dx = 0.3$, $dy = 0.63$, so $ds = 0.698$.</step>
+<step>Rise = slope × run. So <span class="red">$dy = f'(x)\,dx$</span>. (By the Mean Value Theorem the chord slope is exactly $f'(c)$ for some $c$ in the piece. Here $c = 1.05$ and $f'(c) = 2.1$.) Take $dx$ out of the root:
+$$ {\color{#2e7d32}ds} = \sqrt{{\color{#1565c0}dx}^2 + {\color{#c62828}f'(x)}^2{\color{#1565c0}dx}^2} = \sqrt{1 + f'(x)^2}\;{\color{#1565c0}dx}.$$
+Check: $\sqrt{1 + 2.1^2}\cdot 0.3 = 0.698$. ✓</step>
+<step>Add all the pieces. As <span class="blue">$dx \to 0$</span> the sum becomes an integral:
+$$\color{#2e7d32}{L} = \int_a^b \sqrt{1 + f'(x)^2}\,dx.$$
+Here $L = \int_0^{1.5}\sqrt{1 + 4x^2}\,dx = \tfrac{3\sqrt{10}}{4} + \tfrac14\operatorname{arcsinh} 3 \approx 2.826$. The 5 chords give $2.819$.</step>
+<step><b>Parametric form.</b> Now the curve is $(x(t), y(t)) = (t^2, t^3)$ for $t \in [0, 1]$. In a time step $dt$ the run is <span class="blue">$x'(t)\,dt$</span> and the rise is <span class="red">$y'(t)\,dt$</span>. The same triangle gives
+$$ {\color{#2e7d32}ds} = \sqrt{{\color{#1565c0}x'(t)}^2 + {\color{#c62828}y'(t)}^2}\;dt,$$ $$L = \int_c^d \sqrt{x'(t)^2 + y'(t)^2}\,dt.$$
+Here $L = \int_0^1 t\sqrt{4 + 9t^2}\,dt = \tfrac{13^{3/2} - 8}{27} \approx 1.440$.</step>
+<step><b>Second configuration: $f$ is decreasing.</b> Take $f(x) = 2.25 - x^2$, the mirror image of the first curve. Now $f'(x) = -2x < 0$. The rise is <i>negative</i>: the vertical leg points down. A leg of a triangle has a length $|dy|$, but Pythagoras uses only the square:
+$$ds^2 = dx^2 + dy^2 = dx^2 + f'(x)^2dx^2.$$
+The sign of $f'$ is lost, as it should be. The mirror image has the same length, $L \approx 2.826$.</step>
+<step payoff><b>Payoff.</b> $$L = \int_a^b \sqrt{1 + f'(x)^2}\,dx = \int_c^d \sqrt{x'(t)^2 + y'(t)^2}\,dt.$$
+The square under the root makes the length positive for every slope. <b>Drag $b$</b> along the axis. The chord sum approaches the integral.</step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const board = JXG.JSXGraph.initBoard("board", { boundingbox: [-0.4, 2.7, 4.6, -0.7], axis: true, keepAspectRatio: true,
+  showCopyright: false, showNavigation: false });
+const on = (...ns) => () => ns.includes(STEP);
+const PB = board.create("glider", [1.5, 0, board.defaultAxes.x], { name: "b", color: C.blue, size: 5, label: { color: C.blue, fontSize: 16, offset: [0, 18] } });
+
+// the three curves, each as a parametric point function on [u0, u1]
+const F = (x) => x * x, FP = (x) => 2 * x;
+const G = (x) => 2.25 - x * x, GP = (x) => -2 * x;
+const bEnd = () => Math.min(Math.max(PB.X(), 0.2), 2.2);
+const CURVES = {
+  f: { pt: (u) => [u, F(u)], u0: 0, u1: () => (STEP === 8 ? bEnd() : 1.5), n: () => (STEP === 8 ? 12 : 5), k: 3 },
+  g: { pt: (u) => [u, G(u)], u0: 0, u1: () => 1.5, n: () => 5, k: 3 },
+  p: { pt: (t) => [t * t, t ** 3], u0: 0, u1: () => 1, n: () => 5, k: 3 },
+};
+const cur = () => (STEP === 6 ? CURVES.p : STEP === 7 ? CURVES.g : CURVES.f);
+const U = (i) => { const c = cur(), u1 = c.u1(); return c.u0 + ((u1 - c.u0) * i) / c.n(); };
+const P = (i) => cur().pt(U(i));
+
+board.create("curve", [(t) => cur().pt(t)[0], (t) => cur().pt(t)[1], () => cur().u0, () => cur().u1()], { strokeColor: "#777", strokeWidth: 2, highlight: false });
+board.create("curve", [(t) => CURVES.f.pt(t)[0], (t) => CURVES.f.pt(t)[1], 0, 1.5], { strokeColor: "#999", strokeWidth: 2, dash: 2, highlight: false, visible: on(7) });
+board.create("text", [0.1, 2.45, () => (STEP === 6 ? "(x, y) = (t², t³)" : STEP === 7 ? "y = 2.25 − x²" : "y = x²")], { fontSize: 16, fixed: true, color: "#222" });
+
+// chords
+for (let i = 0; i < 12; i++) {
+  board.create("segment", [[() => P(i)[0], () => P(i)[1]], [() => P(i + 1)[0], () => P(i + 1)[1]]],
+    { strokeColor: C.green, strokeWidth: 3.5, fixed: true, highlight: false, visible: () => STEP >= 2 && i < cur().n() });
+}
+for (let i = 0; i <= 12; i++) board.create("point", [() => P(i)[0], () => P(i)[1]], { size: 3, color: C.green, fixed: true, withLabel: false, highlight: false, visible: () => STEP >= 2 && i <= cur().n() });
+// highlighted piece: corner is (Qx, Py)
+const K = () => cur().k;
+const Pk = () => P(K()), Qk = () => P(K() + 1), corner = () => [Qk()[0], Pk()[1]];
+const tri = (map, opts) => board.create("polygon", [0, 1, 2].map((j) => [() => map(j)[0], () => map(j)[1]]),
+  { fixed: true, highlight: false, vertices: { visible: false }, borders: { strokeWidth: 0 }, ...opts });
+const inPlace = (j) => [Pk(), Qk(), corner()][j];
+tri(inPlace, { fillColor: C.green, fillOpacity: 0.35, visible: on(3, 4, 5, 6, 7) });
+const S = 2, OFF = [3.7, 0.9];
+const big = (p) => [OFF[0] + S * (p[0] - corner()[0]), OFF[1] + S * (p[1] - corner()[1])];
+const bigPts = () => [big(Pk()), big(Qk()), big(corner())];
+const seg = (a, b, col, vis) => board.create("segment", [[() => bigPts()[a][0], () => bigPts()[a][1]], [() => bigPts()[b][0], () => bigPts()[b][1]]],
+  { strokeColor: col, strokeWidth: 4, fixed: true, highlight: false, visible: vis });
+seg(2, 0, C.blue, on(3, 4, 5, 6, 7)); seg(2, 1, C.red, on(3, 4, 5, 6, 7)); seg(0, 1, C.green, on(3, 4, 5, 6, 7));
+tri((j) => bigPts()[j], { fillColor: C.green, fillOpacity: 0.12, visible: on(3, 4, 5, 6, 7) });
+const label = (x, y, txt, col, vis) => board.create("text", [x, y, txt], { color: col, fontSize: 16, fixed: true, visible: vis, anchorX: "middle", anchorY: "middle" });
+const bp = () => bigPts();
+label(() => (bp()[0][0] + bp()[2][0]) / 2, () => bp()[2][1] + (Qk()[1] < Pk()[1] ? 0.22 : -0.22), () => (STEP === 6 ? "x′ dt" : "dx"), C.blue, on(3, 4, 5, 6, 7));
+label(() => bp()[2][0] + 0.55, () => (bp()[1][1] + bp()[2][1]) / 2, () => (STEP === 6 ? "y′ dt" : STEP === 7 ? "dy < 0" : "dy"), C.red, on(3, 4, 5, 6, 7));
+label(() => (bp()[0][0] + bp()[1][0]) / 2 - 0.2, () => (bp()[0][1] + bp()[1][1]) / 2 + (Qk()[1] < Pk()[1] ? 0.2 : 0.1), "ds", C.green, on(3, 4, 5, 6, 7));
+label(OFF[0] - 0.2, 2.45, "zoom ×2", "#444", on(3, 4, 5, 6, 7));
+label(() => 3.5, -0.45, () => (STEP === 7 ? "ds² = dx² + dy²: dy² > 0" : "ds² = dx² + dy²"), "#222", on(3, 7));
+label(() => 3.5, -0.45, () => (STEP === 6 ? "ds = √(x′² + y′²) dt" : "ds = √(1 + f′²) dx"), "#222", on(4, 6));
+
+// readouts
+const chordSum = (c, n) => { let s = 0, u1 = c.u1(); for (let i = 0; i < n; i++) { const a = c.pt(c.u0 + (u1 - c.u0) * i / n), b = c.pt(c.u0 + (u1 - c.u0) * (i + 1) / n); s += Math.hypot(b[0] - a[0], b[1] - a[1]); } return s; };
+board.create("text", [1.4, 2.45, () => `${cur().n()} chords: ${chordSum(cur(), cur().n()).toFixed(3)}`], { fontSize: 16, fixed: true, color: C.green, visible: on(2, 5, 6, 7, 8) });
+board.create("text", [1.4, 2.15, () => `exact L: ${chordSum(cur(), 4000).toFixed(3)}`], { fontSize: 16, fixed: true, color: C.green, visible: on(5, 6, 7, 8) });
+
+onStep((n) => { PB.setAttribute({ visible: n === 8, fixed: n !== 8 }); });
+
+// ---- checks ----
+const simpson = (g, p, q, n = 2000) => { const h = (q - p) / n; let s = g(p) + g(q);
+  for (let i = 1; i < n; i++) s += g(p + i * h) * (i % 2 ? 4 : 2); return (s * h) / 3; };
+selftest("chord length of 5 pieces of x^2 on [0,1.5] is 2.819; exact is 2.826", () =>
+  approx(chordSum(CURVES.f, 5), 2.8192, 1e-4) && approx(chordSum(CURVES.f, 5000), 2.8263, 1e-4));
+selftest("integral of sqrt(1+4x^2) on [0,1.5] = 3sqrt(10)/4 + arcsinh(3)/4 = 2.8263", () =>
+  approx(simpson((x) => Math.sqrt(1 + FP(x) ** 2), 0, 1.5), (3 * Math.sqrt(10)) / 4 + Math.asinh(3) / 4, 1e-9));
+selftest("worked numbers: dx 0.3, dy 0.63, ds 0.698, f'(1.05) = 2.1, c = midpoint", () => {
+  const d = Math.hypot(0.3, F(1.2) - F(0.9));
+  return approx(F(1.2) - F(0.9), 0.63, 1e-12) && approx(d, 0.698, 1e-3) && approx(FP(1.05) * 0.3, 0.63, 1e-12) && approx(Math.sqrt(1 + 2.1 ** 2) * 0.3, 0.698, 1e-3); });
+selftest("chord length = sqrt(1+m^2) dx with m the chord slope (500 random chords)", () =>
+  Array.from({ length: 500 }).every(() => { const x0 = Math.random() * 2, h = 0.01 + Math.random();
+    const m = (F(x0 + h) - F(x0)) / h; return approx(Math.hypot(h, F(x0 + h) - F(x0)), Math.sqrt(1 + m * m) * h, 1e-12) && approx(m, FP(x0 + h / 2), 1e-9); }));
+selftest("parametric: integral of sqrt(x'^2+y'^2) for (t^2,t^3) on [0,1] = (13^1.5-8)/27 and matches chords", () =>
+  approx(simpson((t) => Math.hypot(2 * t, 3 * t * t), 0, 1), (13 ** 1.5 - 8) / 27, 1e-9) && approx(chordSum(CURVES.p, 5000), (13 ** 1.5 - 8) / 27, 1e-5)
+  && approx(chordSum(CURVES.p, 5), 1.4383, 1e-4));
+selftest("parametric formula equals the graph formula after x = t^2 (substitution)", () =>
+  approx(simpson((t) => Math.sqrt(1 + (1.5 * Math.sqrt(t * t)) ** 2) * 2 * t, 0, 1), simpson((t) => Math.hypot(2 * t, 3 * t * t), 0, 1), 1e-9));
+selftest("second configuration: f' < 0 on (0,1.5], length of 2.25 - x^2 equals length of x^2, per-piece ds equal", () => {
+  const same = approx(simpson((x) => Math.sqrt(1 + GP(x) ** 2), 0, 1.5), simpson((x) => Math.sqrt(1 + FP(x) ** 2), 0, 1.5), 1e-12);
+  const neg = Array.from({ length: 200 }).every(() => GP(Math.random() * 1.5 + 1e-6) < 0);
+  const piece = approx(Math.hypot(0.3, G(1.2) - G(0.9)), Math.hypot(0.3, F(1.2) - F(0.9)), 1e-12) && approx(G(1.2) - G(0.9), -0.63, 1e-12);
+  return same && neg && piece; });
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,322 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why \ln(ab) = \ln a + \ln b: stretching an area</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>Why $\ln(ab) = \ln a + \ln b$: stretching an area</h1>
+<div id="question">Define $\ln x$ as the area under the curve $y = 1/t$ from $t = 1$ to $t = x$.
+<b>Why does $\ln(ab)$ equal $\ln a + \ln b$?</b>
+Colours: <span class="red">$a$ and $\ln a$</span> are red, <span class="blue">$b$ and $\ln b$</span> are blue, <span class="green">$ab$ and $\ln(ab)$</span> are green.</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step>Draw the curve $y = 1/t$. Define $\ln x$ as the area under it from $1$ to $x$. Take <span class="red">$a = 2$</span>: the red strip has area <span class="red">$\ln a$</span>. (This is the same function as the notes' $\ln$: it is $0$ at $x=1$ and has slope $1/x$.)</step>
+<step>Take <span class="blue">$b = 3$</span>. We want <span class="green">$\ln(ab)$</span>, the area from $1$ to <span class="green">$ab = 6$</span>. Cut it at $b$. The left part is the blue strip, area <span class="blue">$\ln b$</span>. The right part is the grey strip from $b$ to $ab$. Its area is unknown.</step>
+<step>Claim: the grey strip has the same area as the red strip. Stretch the red strip sideways by the factor <span class="blue">$b$</span>. The strip from $1$ to <span class="red">$a$</span> becomes the strip from <span class="blue">$b$</span> to <span class="green">$ab$</span>. Slice both into thin rectangles and compare each pair.</step>
+<step>Take a slice at $t$ with width $dt$ and height $1/t$. Its copy is <span class="blue">$b$</span> times wider and <span class="blue">$b$</span> times lower:
+$$\text{area} = ({\color{#1565c0}b}\,dt)\cdot\frac{1}{{\color{#1565c0}b}\,t} = \frac{dt}{t}.$$
+Each pair has equal area. So the grey strip has area <span class="red">$\ln a$</span>.</step>
+<step>Add the two parts:
+$$\color{#2e7d32}{\ln(ab)} = {\color{#1565c0}\ln b} + {\color{#c62828}\ln a}.$$
+Here: $\ln 6 = 1.7918 = 1.0986 + 0.6931$. ✓ <br>But what if $b < 1$? Look at that next.</step>
+<step><b>Second configuration: $x < 1$.</b> Take <span class="blue">$b = \tfrac12$</span>. The area "from $1$ to $b$" runs <i>right to left</i>. We count right-to-left area as negative. The blue strip from $\tfrac12$ to $1$ has positive size $A$, so <span class="blue">$\ln b = -A$</span>. Here $\ln\tfrac12 = -0.6931$.</step>
+<step>Now <span class="red">$a = 3$</span>, <span class="blue">$b = \tfrac12$</span>, <span class="green">$ab = 1.5$</span>. Stretch the red strip by $b = \tfrac12$: it gets <i>narrower</i> and <i>taller</i>. It lands on the strip from $\tfrac12$ to $1.5$, with area <span class="red">$\ln a$</span>. That strip is the blue strip $A$ plus the green strip from $1$ to $ab$:
+$${\color{#c62828}\ln a} = A + {\color{#2e7d32}\ln(ab)}$$ $${\color{#2e7d32}\ln(ab)} = {\color{#c62828}\ln a} - A = {\color{#c62828}\ln a} + {\color{#1565c0}\ln b}.$$
+The minus sign is the right-to-left sign of $\ln b$.</step>
+<step payoff><b>Payoff.</b> $$\ln(ab) = \ln a + \ln b \quad (a, b > 0).$$
+Stretching by $b$ multiplies width by $b$ and divides height by $b$, so area is kept. That is the whole proof. Consequence: $\ln\tfrac1b = -\ln b$. <b>Drag $a$ and $b$</b> on the axis and watch the three signed areas.</step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const board = JXG.JSXGraph.initBoard("board", { boundingbox: [-0.4, 2.35, 7, -0.4], axis: true, keepAspectRatio: false,
+  showCopyright: false, showNavigation: false });
+const f = (t) => 1 / t;
+const simpson = (p, q, n = 600) => { const h = (q - p) / n; let s = f(p) + f(q);
+  for (let i = 1; i < n; i++) s += f(p + i * h) * (i % 2 ? 4 : 2); return (s * h) / 3; };
+const lnA = (x) => simpson(1, x);   // signed area from 1 to x
+
+// curve
+board.create("functiongraph", [f, 0.2, 7], { strokeColor: "#222", strokeWidth: 3, highlight: false });
+board.create("text", [5.3, 0.45, "y = 1/t"], { fontSize: 16, fixed: true });
+
+// state
+let a = 2, b = 3;
+const ax = board.create("segment", [[0.25, 0], [3.5, 0]], { visible: false });
+const PA = board.create("glider", [2, 0, ax], { name: "a", color: C.red, size: 5, label: { color: C.red, fontSize: 16, offset: [0, -18] } });
+const PB = board.create("glider", [3, 0, ax], { name: "b", color: C.blue, size: 5, label: { color: C.blue, fontSize: 16, offset: [0, 18] } });
+const gx = () => PA.X(), gy = () => PB.X();
+const getA = () => (STEP === 8 ? gx() : a), getB = () => (STEP === 8 ? gy() : b);
+
+// shaded region under 1/t between p and q (either order)
+const region = (p, q, opts) => {
+  const c = board.create("curve", [[], []], { highlight: false, fixed: true, strokeWidth: 1.5, ...opts });
+  c.updateDataArray = function () {
+    const lo = Math.min(p(), q()), hi = Math.max(p(), q()), n = 60, X = [lo], Y = [0];
+    for (let i = 0; i <= n; i++) { const x = lo + ((hi - lo) * i) / n; X.push(x); Y.push(f(x)); }
+    X.push(hi); Y.push(0); X.push(lo); Y.push(0);
+    this.dataX = X; this.dataY = Y;
+  };
+  return c;
+};
+const between = (lo, hi) => () => STEP >= lo && STEP <= hi;
+const one = () => 1, ab = () => getA() * getB();
+
+// strips: red [1,a], blue [1,b], green outline [1,ab], grey [b,ab]
+const on = (...ns) => () => ns.includes(STEP);
+region(one, getA, { fillColor: C.red, fillOpacity: 0.3, strokeColor: C.red, visible: on(1, 2, 3, 4, 8) });
+region(one, getB, { fillColor: C.blue, fillOpacity: 0.3, strokeColor: C.blue, visible: on(2, 5, 8) });
+region(getB, ab, { fillColor: "#999", fillOpacity: 0.35, strokeColor: "#666", visible: on(2) });
+region(getB, ab, { fillColor: C.red, fillOpacity: 0.3, strokeColor: C.red, visible: on(5) });
+region(one, ab, { fillOpacity: 0, strokeColor: C.green, strokeWidth: 3, visible: on(2, 5, 8) });
+// step 6: second configuration, blue strip [b,1]
+region(getB, one, { fillColor: C.blue, fillOpacity: 0.35, strokeColor: C.blue, visible: on(6, 7) });
+region(one, getA, { fillOpacity: 0, strokeColor: C.red, strokeWidth: 2, visible: on(7) });
+// step 7: green [1, ab] and the stretched copy [b, ab] outline
+region(one, ab, { fillColor: C.green, fillOpacity: 0.35, strokeColor: C.green, visible: on(7) });
+region(getB, ab, { fillOpacity: 0, strokeColor: C.red, strokeWidth: 3, dash: 2, visible: on(7) });
+
+// slices: original (red) and stretched copy
+const N = 6;
+const sliceRect = (k, scale) => () => {
+  const A = getA(), t0 = 1 + ((A - 1) * k) / N, t1 = 1 + ((A - 1) * (k + 1)) / N, B = scale;
+  return [[B * t0, 0], [B * t1, 0], [B * t1, f(t0) / B], [B * t0, f(t0) / B]];
+};
+const rectPoly = (k, sc, opts) => board.create("polygon", [0, 1, 2, 3].map((j) => [() => sliceRect(k, sc())()[j][0], () => sliceRect(k, sc())()[j][1]]),
+  { fixed: true, highlight: false, vertices: { visible: false }, borders: { strokeColor: opts.stroke, strokeWidth: 1 }, fillColor: opts.fill, fillOpacity: 0.45, visible: opts.visible });
+for (let k = 0; k < N; k++) {
+  rectPoly(k, () => 1, { stroke: C.red, fill: C.red, visible: on(3, 4) });
+  rectPoly(k, () => getB(), { stroke: C.red, fill: C.red, visible: on(3, 4) });
+}
+const label = (x, y, txt, col, vis) => board.create("text", [x, y, txt], { color: col, fontSize: 16, fixed: true, visible: vis, anchorX: "middle", anchorY: "middle" });
+label(() => (1 + getA()) / 2, 0.1, "ln a", C.red, on(1, 2));
+label(() => (1 + getB()) / 2, 0.1, "ln b", C.blue, on(2, 5));
+label(() => (getB() + ab()) / 2, 0.1, "?", "#444", on(2));
+label(() => (1 + ab()) / 2, 0.75, "ln(ab) = whole strip", C.green, on(2));
+label(() => (getB() + ab()) / 2, 0.1, "ln a", C.red, on(5));
+label(() => (1 + ab()) / 2, 0.75, "ln(ab) = ln b + ln a", C.green, on(5));
+label(4.6, 1.4, "copy: width × b, height ÷ b", C.blue, on(3));
+label(4.6, 1.2, "(same area per slice)", C.blue, on(3));
+label(4.6, 1.4, "slice area = dt/t", "#333", on(4));
+label(() => (getB() + 1) / 2, 0.45, "A", C.blue, on(6, 7));
+label(() => 1.25, 0.12, "ln(ab)", C.green, on(7));
+label(4, 1.5, "red copy: area ln a", C.red, on(7));
+label(4, 1.3, "= A + ln(ab)", C.red, on(7));
+label(2.5, 0.3, "ln a", C.red, on(7));
+label(2.6, 1.6, "ln b = −A (right to left)", C.blue, on(6));
+
+// readout
+board.create("text", [3.4, 2.15, () => {
+  const A = getA(), B = getB();
+  return `ln a = ${lnA(A).toFixed(3)}   ln b = ${lnA(B).toFixed(3)}   ln(ab) = ${lnA(A * B).toFixed(3)}`; }],
+  { fontSize: 15, fixed: true, visible: on(8) });
+board.create("text", [3.4, 1.95, () => `ln a + ln b = ${(lnA(getA()) + lnA(getB())).toFixed(3)}`], { fontSize: 15, fixed: true, visible: on(8) });
+
+onStep((n) => {
+  const pos = (n === 6 || n === 7) ? [3, 0.5] : [2, 3];
+  if (n !== 8) { a = pos[0]; b = pos[1]; PA.setPosition(JXG.COORDS_BY_USER, [a, 0]); PB.setPosition(JXG.COORDS_BY_USER, [b, 0]); }
+  PA.setAttribute({ fixed: n !== 8 }); PB.setAttribute({ fixed: n !== 8 });
+});
+
+// ---- checks ----
+const rnd = () => 0.25 + Math.random() * 6;
+selftest("area under 1/t from 1 to e is 1 and ln 2 = 0.6931", () => approx(lnA(Math.E), 1, 1e-8) && approx(lnA(2), Math.log(2), 1e-8));
+selftest("area function equals Math.log (500 random x, both sides of 1)", () =>
+  Array.from({ length: 500 }).every(() => { const x = rnd(); return approx(lnA(x), Math.log(x), 1e-7); }));
+selftest("ln(ab) = ln a + ln b from signed areas (500 random pairs)", () =>
+  Array.from({ length: 500 }).every(() => { const [p, q] = [rnd(), rnd()]; return approx(lnA(p * q), lnA(p) + lnA(q), 1e-6); }));
+selftest("strip [b,ab] has area ln a (500 random pairs)", () =>
+  Array.from({ length: 500 }).every(() => { const [p, q] = [rnd(), rnd()]; return approx(simpson(q, p * q), lnA(p), 1e-6); }));
+selftest("each stretched slice has the same area (width x b, height / b), 500 random", () =>
+  Array.from({ length: 500 }).every(() => { const [t, dt, B] = [rnd(), Math.random(), rnd()];
+    return approx((B * dt) * (f(t) / B), dt * f(t), 1e-12); }));
+selftest("worked numbers: ln 6 = ln 3 + ln 2 and ln(1/2) = -0.6931", () =>
+  approx(lnA(6), lnA(3) + lnA(2), 1e-7) && approx(lnA(6), 1.7918, 1e-4) && approx(lnA(0.5), -0.6931, 1e-4));
+selftest("second configuration: a=3, b=1/2: ln a = A + ln(ab), A = area [1/2,1] = -ln b", () => {
+  const A = simpson(0.5, 1);
+  return A > 0 && approx(A, -lnA(0.5), 1e-9) && approx(lnA(3), A + lnA(1.5), 1e-7) && approx(lnA(1.5), lnA(3) + lnA(0.5), 1e-7); });
+selftest("stretch by 1/2 maps [1,3] onto [1/2,3/2]", () => approx(0.5 * 1, 0.5) && approx(0.5 * 3, 1.5));
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>

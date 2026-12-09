@@ -1,0 +1,298 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why \sin 2\theta = 2\sin\theta\cos\theta and \cos 2\theta = 1 - 2\sin^2\theta: an isosceles triangle in the unit circle</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>Why $\sin 2\theta = 2\sin\theta\cos\theta$ and $\cos 2\theta = 1 - 2\sin^2\theta$: an isosceles triangle in the unit circle</h1>
+<div id="question">The point $P$ on the unit circle at angle <span class="purple">$2\theta$</span> is $(\cos 2\theta,\ \sin 2\theta)$.
+<b>How do <span class="teal">$\cos 2\theta$</span> and <span class="orange">$\sin 2\theta$</span> depend on <span class="blue">$\sin\theta$</span> and <span class="green">$\cos\theta$</span>?</b>
+Colours: <span class="red">$\theta$</span> red, <span class="purple">$2\theta$</span> purple, <span class="blue">$\sin\theta$</span> blue, <span class="green">$\cos\theta$</span> green, <span class="orange">$\sin 2\theta$</span> orange, <span class="teal">$\cos 2\theta$</span> teal.</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step>Draw $A = (1, 0)$ and the point $P$ at angle <span class="purple">$2\theta$</span>. Here $\theta = 35^\circ$. Triangle $OAP$ is isosceles, because $OA = OP = 1$. Its apex angle at $O$ is <span class="purple">$2\theta$</span>.</step>
+<step>Cut the triangle in half. Let $M$ be the midpoint of $AP$. The line $OM$ bisects the apex angle, so each half has angle <span class="red">$\theta$</span>. It meets $AP$ at a right angle. In the right triangle $OMA$, the hypotenuse is $1$. So <span class="green">$OM = \cos\theta$</span> and <span class="blue">$AM = \sin\theta$</span>. The mirror triangle gives <span class="blue">$MP = \sin\theta$</span>. So <span class="blue">$AP = 2\sin\theta$</span>.</step>
+<step>Find the area of triangle $OAP$ in two ways. Take $OA = 1$ as the base. The height is the height of $P$, which is <span class="orange">$\sin 2\theta$</span>. The area is $\tfrac12\,{\color{#ef6c00}\sin 2\theta}$. Now take <span class="blue">$AP = 2\sin\theta$</span> as the base. The height is <span class="green">$OM = \cos\theta$</span>. The area is $\tfrac12 \cdot {\color{#1565c0}2\sin\theta}\cdot{\color{#2e7d32}\cos\theta}$. It is the same triangle, so
+$${\color{#ef6c00}\sin 2\theta} = 2\,{\color{#1565c0}\sin\theta}\,{\color{#2e7d32}\cos\theta}.$$</step>
+<step>Now use the width of $P$. Drop a perpendicular from $P$ to the $x$-axis. The foot is $H = (\cos 2\theta, 0)$. In the right triangle $AHP$, the legs are $AH = 1 - {\color{#00838f}\cos 2\theta}$ and $HP = {\color{#ef6c00}\sin 2\theta}$. The hypotenuse is ${\color{#1565c0}2\sin\theta}$. Pythagoras gives
+$$(1 - {\color{#00838f}\cos 2\theta})^2 + {\color{#ef6c00}\sin^2 2\theta} = 4\,{\color{#1565c0}\sin^2\theta}.$$
+The left side is $2 - 2\cos 2\theta$. So
+$${\color{#00838f}\cos 2\theta} = 1 - 2\,{\color{#1565c0}\sin^2\theta} = {\color{#2e7d32}\cos^2\theta} - {\color{#1565c0}\sin^2\theta}.$$
+The last step uses $\sin^2\theta + \cos^2\theta = 1$. Check at $35^\circ$: $\cos 70^\circ = 0.342 = 1 - 2(0.329)$.</step>
+<step><b>Second configuration: $\theta = 65^\circ$, past $45^\circ$.</b> Now $2\theta = 130^\circ$, and $P$ is left of the $y$-axis. The foot $H$ is left of $O$, so $\cos 2\theta$ is <i>negative</i>. The cut is the same: $OM = \cos\theta$ and $AP = 2\sin\theta$. The leg $AH = 1 - \cos 2\theta$ is now longer than $1$. Pythagoras gives the same formula, so $\cos 2\theta = 1 - 2\sin^2\theta = 1 - 2(0.821) = -0.643$. It is negative exactly when $\sin^2\theta > \tfrac12$, that is, when $\theta > 45^\circ$. The height of $P$ stays positive, so $\sin 2\theta = 2\sin\theta\cos\theta > 0$.</step>
+<step payoff><b>Payoff.</b>
+$$\sin 2\theta = 2\sin\theta\cos\theta$$
+$$\cos 2\theta = \cos^2\theta - \sin^2\theta = 1 - 2\sin^2\theta = 2\cos^2\theta - 1$$
+This is the compound-angle formula with $\alpha = \beta = \theta$. <b>Drag the slider</b> and watch $\cos 2\theta$ change sign as $\theta$ passes $45^\circ$.</step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const fn = (p) => (typeof p === "function" ? p : () => p);
+const mkP = (p) => { const f = fn(p); return board.create("point", [() => f()[0], () => f()[1]], { visible: false, fixed: true, withLabel: false }); };
+const poly = (pts, o) => board.create("polygon", pts.map(mkP), { fixed: true, highlight: false, vertices: { visible: false },
+  borders: { strokeColor: o.stroke || "#666", strokeWidth: o.sw || 1, dash: o.dash || 0 }, ...o });
+const label = (x, y, txt, col, vis, fs) => board.create("text", [x, y, txt], { color: col, fontSize: fs || 15, fixed: true, visible: vis, anchorX: "middle", anchorY: "middle" });
+const seg = (p, q, col, w, vis, o) => board.create("segment", [mkP(p), mkP(q)], { strokeColor: col, strokeWidth: w || 3, fixed: true, highlight: false, visible: vis, ...o });
+const arc = (c, r, a0, a1, col, vis) => { const f = fn(c); return board.create("curve", [(t) => f()[0] + r * Math.cos(t), (t) => f()[1] + r * Math.sin(t), a0, a1],
+  { strokeColor: col, strokeWidth: 2, fixed: true, highlight: false, visible: vis }); };
+const dot = (p, col, vis, sz) => board.create("point", [() => fn(p)()[0], () => fn(p)()[1]], { name: "", size: sz || 4, color: col, fixed: true, highlight: false, visible: vis, withLabel: false });
+// label at the middle of p-q, pushed off by `off` along the left normal of p->q
+const sl = (p, q, off, txt, col, vis, fs) => { const f = fn(p), g = fn(q);
+  const m = () => { const o = typeof off === "function" ? off() : off, a = f(), b = g(), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [(a[0] + b[0]) / 2 - o * dy / L, (a[1] + b[1]) / 2 + o * dx / L]; };
+  return label(() => m()[0], () => m()[1], txt, col, vis, fs); };
+const rnd = (a, b) => a + Math.random() * (b - a);
+const mkBoard = (bb, axis) => JXG.JSXGraph.initBoard("board", { boundingbox: bb, axis: !!axis, keepAspectRatio: true, showCopyright: false, showNavigation: false });
+const between = (lo, hi) => () => STEP >= lo && STEP <= hi;
+const board = mkBoard([-1.2, 1.25, 1.4, -0.72], false);
+const D = Math.PI / 180;
+const sl1 = board.create("slider", [[0.35, 1.1], [1.25, 1.1], [5, 35, 85]], { name: "", withLabel: false, snapWidth: 1, visible: false, baseline: { strokeColor: C.red }, highline: { strokeColor: C.red }, fillColor: C.red, strokeColor: C.red });
+const T = () => (STEP === 6 ? sl1.Value() : STEP === 5 ? 65 : 35) * D;
+function geom(t) {
+  const P = [Math.cos(2 * t), Math.sin(2 * t)], A = [1, 0];
+  return { A, P, M: [(A[0] + P[0]) / 2, (A[1] + P[1]) / 2], H: [P[0], 0] };
+}
+const g = () => geom(T());
+const O = [0, 0], A = [1, 0], PP = () => g().P, M = () => g().M, H = () => g().H;
+
+seg([-1.15, 0], [1.35, 0], "#bbb", 1, true); seg([0, -0.6], [0, 1.2], "#bbb", 1, true);
+board.create("circle", [[0, 0], 1], { strokeColor: "#bbb", dash: 2, fixed: true, highlight: false });
+poly([O, A, PP], { fillColor: C.purple, fillOpacity: 0.12, stroke: "#444", sw: 2 });
+poly([A, H, PP], { fillColor: C.blue, fillOpacity: 0.15, stroke: C.blue, sw: 2, visible: at(4) });
+seg(O, M, C.green, 4, at(2));
+seg(A, M, C.blue, 5, between(2, 2)); seg(M, PP, C.blue, 5, between(2, 2));
+seg(A, PP, C.blue, 5, at(3));
+seg(H, PP, C.orange, 5, at(3));
+seg(A, H, "#444", 3, at(4), { dash: 1 });
+dot(PP, "#222", true, 4); dot(A, "#222", true, 4); dot(M, C.blue, at(2), 3); dot(H, C.teal, at(4), 3);
+label(() => PP()[0] + (PP()[0] >= 0 ? 0.06 : -0.06), () => PP()[1] + 0.06, "P", "#222", true, 16);
+label(1.07, -0.07, "A", "#222", true, 16); label(-0.06, -0.07, "O", "#222", true, 16);
+label(() => M()[0] - 0.05, () => M()[1] - 0.05, "M", C.blue, at(2), 15);
+label(() => H()[0], -0.07, "H", C.teal, at(4), 15);
+// angles: purple 2θ outer arc, red θ arcs for the two halves
+arc(O, 0.3, 0, () => 2 * T(), C.purple, true);
+arc(O, 0.2, 0, T, C.red, at(2));
+arc(O, 0.2, T, () => 2 * T(), C.red, at(2));
+label(() => 0.12 * Math.cos(T() / 2), () => 0.12 * Math.sin(T() / 2), "θ", C.red, at(2), 14);
+label(() => 0.12 * Math.cos(1.5 * T()), () => 0.12 * Math.sin(1.5 * T()), "θ", C.red, at(2), 14);
+label(() => 0.4 * Math.cos(2 * T() + 0.2), () => 0.4 * Math.sin(2 * T() + 0.2), "2θ", C.purple, true, 16);
+// side labels
+sl(O, PP, () => 0.07, "1", "#222", true);
+sl(O, A, -0.07, "1", "#222", between(1, 2), 14);
+sl(O, () => [1.5 * M()[0], 1.5 * M()[1]], -0.07, "cos θ", C.green, at(2), 14);
+sl(A, M, -0.09, "sin θ", C.blue, between(2, 2), 14);
+sl(M, PP, -0.09, "sin θ", C.blue, between(2, 2), 14);
+sl(A, PP, -0.14, "2 sin θ", C.blue, at(3), 14);
+sl(H, PP, () => (H()[0] >= 0 ? -0.11 : 0.11), "sin 2θ", C.orange, at(3), 14);
+sl(A, H, 0.1, "1 − cos 2θ", "#444", at(4), 14);
+label(() => H()[0], -0.17, "cos 2θ", C.teal, at(4), 14);
+label(0.75, -0.3, () => `θ = ${Math.round(T() / D)}°`, C.red, at(5), 15);
+label(0.75, -0.42, () => `cos 2θ = ${Math.cos(2 * T()).toFixed(3)}`, C.teal, at(5), 15);
+label(0.75, -0.54, () => `sin 2θ = ${Math.sin(2 * T()).toFixed(3)}`, C.orange, at(5), 15);
+onStep((n) => sl1.setAttribute({ visible: n === 6 }));
+
+// ---- checks ----
+const len = (v) => Math.hypot(v[0], v[1]);
+selftest("construction: M is the midpoint, OM = cos t, AP = 2 sin t, OM is perpendicular to AP, OM bisects (500 random t)", () =>
+  Array.from({ length: 500 }).every(() => { const t = rnd(0.05, 1.5), G = geom(t);
+    const ap = [G.P[0] - 1, G.P[1]];
+    return approx(len(G.M), Math.cos(t), 1e-9) && approx(len(ap), 2 * Math.sin(t), 1e-9) && Math.abs(G.M[0] * ap[0] + G.M[1] * ap[1]) < 1e-9
+      && approx(Math.atan2(G.M[1], G.M[0]), t, 1e-9); }));
+selftest("area two ways: height of P over base OA = 1/2 sin 2t = 1/2 (2 sin t)(cos t) (500 random t)", () =>
+  Array.from({ length: 500 }).every(() => { const t = rnd(0.05, 1.5), G = geom(t), ar = Math.abs(G.P[1]) / 2;
+    return approx(ar, 0.5 * len([G.P[0] - 1, G.P[1]]) * len(G.M), 1e-9) && approx(ar, 0.5 * 2 * Math.sin(t) * Math.cos(t), 1e-9); }));
+selftest("Pythagoras on A,H,P: (1-cos2t)^2 + sin^2 2t = 4 sin^2 t and the three forms of cos 2t agree (500 random t)", () =>
+  Array.from({ length: 500 }).every(() => { const t = rnd(-3, 3), c2 = Math.cos(2 * t);
+    return approx((1 - c2) ** 2 + Math.sin(2 * t) ** 2, 4 * Math.sin(t) ** 2, 1e-9) && approx(c2, 1 - 2 * Math.sin(t) ** 2, 1e-9)
+      && approx(c2, Math.cos(t) ** 2 - Math.sin(t) ** 2, 1e-9) && approx(c2, 2 * Math.cos(t) ** 2 - 1, 1e-9); }));
+selftest("worked numbers at 35 deg: cos70 = 0.342 = 1 - 2(0.329)", () =>
+  Math.abs(Math.cos(70 * D) - 0.342) < 5e-4 && Math.abs(Math.sin(35 * D) ** 2 - 0.329) < 5e-4 && Math.abs(1 - 2 * 0.329 - 0.342) < 1e-3);
+selftest("second configuration at 65 deg: cos 2t < 0, = 1 - 2 sin^2 t = -0.643, H left of O; negative iff t > 45 deg", () => {
+  const G = geom(65 * D);
+  return G.H[0] < 0 && approx(G.P[0], 1 - 2 * Math.sin(65 * D) ** 2, 1e-9) && Math.abs(G.P[0] + 0.643) < 5e-4 && Math.abs(Math.sin(65 * D) ** 2 - 0.821) < 5e-4
+    && Array.from({ length: 500 }).every(() => { const t = rnd(0.01, 1.57); return (Math.cos(2 * t) < 0) === (t > Math.PI / 4); }); });
+selftest("step 5 uses theta = 65 deg", () => { const s = STEP; setStep(5); const ok = approx(T(), 65 * D); setStep(s); return ok; });
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>

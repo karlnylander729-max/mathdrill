@@ -1,0 +1,329 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dependent vectors, flat shapes and determinant zero</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>Dependent vectors, flat shapes and determinant zero</h1>
+<div id="question">Vectors are <i>dependent</i> when one of them is a combination of the others. Take two vectors in $\mathbb{R}^2$ or three vectors in $\mathbb{R}^3$. They span a parallelogram or a parallelepiped.
+<b>Why is "dependent" the same as "the shape is flat" and the same as "the determinant is $0$"?</b>
+Colours: <span class="red">$u$</span> is red, <span class="blue">$v$</span> is blue, <span class="green">$w$</span> is green, the height <span class="teal">$h$</span> is teal, and the base area is grey. The shape is <span class="orange">orange</span> when $\det > 0$ and <span class="purple">purple</span> when $\det < 0$.</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step><b>Two vectors in $\mathbb{R}^2$.</b> Take <span class="red">$u = (3, 1)$</span> and <span class="blue">$v = (1, 2.5)$</span>. They span a parallelogram. Its area is base times height: the base is <span class="red">$|u|$</span>. The height <span class="teal">$h$</span> is the distance from the tip of <span class="blue">$v$</span> to the line of <span class="red">$u$</span>. We know the area is $|\det(u\ v)| = |3\cdot 2.5 - 1\cdot 1| = 6.5$.</step>
+<step><b>Make them dependent.</b> Take <span class="blue">$v = -0.5\,u = (-1.5, -0.5)$</span>. Now <span class="blue">$v$</span> lies on the line of <span class="red">$u$</span>, so the height is <span class="teal">$h = 0$</span>. The parallelogram is flat: area $0$. And $\det = 3\cdot(-0.5) - (-1.5)\cdot 1 = 0$.
+<b>Why in general:</b> if $v = k\,u$ then $\det = u_1 k u_2 - k u_1 u_2 = 0$. Conversely, if $\det = 0$ and $u \ne 0$, then area $= |u|\,h = 0$. So $h = 0$ and $v$ is on the line of $u$. In $\mathbb{R}^2$: dependent $\iff$ parallel $\iff \det = 0$.</step>
+<step><b>Three vectors in $\mathbb{R}^3$.</b> Take <span class="red">$u = (2, 0, 0)$</span>, <span class="blue">$v = (0.5, 1.8, 0)$</span> and <span class="green">$w = (0.4, 0.6, 1.6)$</span>. They span a parallelepiped. Its base is the parallelogram of <span class="red">$u$</span> and <span class="blue">$v$</span>, with area $2\cdot 1.8 = 3.6$ (grey). The height <span class="teal">$h$</span> of <span class="green">$w$</span> above the base plane is $1.6$. So volume $=$ base $\times$ height $= 3.6 \cdot 1.6 = 5.76$.</step>
+<step><b>Make them dependent.</b> Take <span class="green">$w = 0.5\,u + 0.8\,v = (1.4, 1.44, 0)$</span>. This <span class="green">$w$</span> lies in the plane of <span class="red">$u$</span> and <span class="blue">$v$</span>. The height is <span class="teal">$h = 0$</span>, so the box collapses into the base: <b>volume $0$</b>. The three vectors are dependent exactly when <span class="green">$w$</span> is a combination of <span class="red">$u$</span> and <span class="blue">$v$</span>. That is exactly when <span class="green">$w$</span> lies in their plane.</step>
+<step><b>The algebra.</b> The vector $n = u\times v$ is perpendicular to the base plane, and $|n|$ is the base area. The height of <span class="green">$w$</span> is $h = |w\cdot n|/|n|$. So
+$$\text{volume} = |n|\cdot\frac{|w\cdot n|}{|n|} = |w\cdot(u\times v)| = |\det(u\ v\ w)|.$$
+Here $u\times v = (0, 0, 3.6)$, $w\cdot(u\times v) = 1.6\cdot 3.6 = 5.76$. ✓ For $w = 0.5u + 0.8v$ we get $w\cdot n = 0$, because $u\cdot n = v\cdot n = 0$.
+If $u, v$ are already parallel then $n = 0$ and $\det = 0$ too.</step>
+<step><b>Second configuration: $w$ below the base plane.</b> Take <span class="green">$w = (0.4, 0.6, -1.6)$</span>. The box is the mirror image: same size, so the volume is still $5.76$. But $w\cdot n = -5.76$, so
+$$\det(u\ v\ w) = -5.76 .$$
+The sign records which side of the plane of <span class="red">$u$</span>, <span class="blue">$v$</span> the vector <span class="green">$w$</span> points to (purple). So volume $= |\det|$. The zero case does not depend on the sign: $\det = 0$ means $h = 0$.</step>
+<step payoff><b>Payoff.</b> $$\text{dependent} \iff \text{flat shape} \iff \det = 0 .$$
+In $\mathbb{R}^2$: $\det\begin{pmatrix}a&b\\c&d\end{pmatrix} = ad - bc = 0$. In $\mathbb{R}^3$: $\det(u\ v\ w) = w\cdot(u\times v) = 0$. <b>Drag the green handle</b> up and down. The volume shrinks to $0$ when $w$ reaches the plane of $u$ and $v$.</step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const board = JXG.JSXGraph.initBoard("board", { boundingbox: [-3.2, 5.4, 6.6, -3.0], axis: false, grid: false, keepAspectRatio: true,
+  showCopyright: false, showNavigation: false });
+const base = { fixed: true, highlight: false };
+const is2 = () => STEP <= 2, is3 = () => STEP >= 3;
+const between = (lo, hi) => () => STEP >= lo && STEP <= hi;
+
+// ================= R^2 part =================
+const U2 = () => [3, 1], V2 = () => (STEP === 2 ? [-1.5, -0.5] : [1, 2.5]);
+const det2 = () => U2()[0] * V2()[1] - V2()[0] * U2()[1];
+const nu2 = () => Math.hypot(...U2());
+const F2 = () => { const k = (U2()[0] * V2()[0] + U2()[1] * V2()[1]) / (nu2() ** 2); return [k * U2()[0], k * U2()[1]]; };
+const h2 = () => Math.hypot(V2()[0] - F2()[0], V2()[1] - F2()[1]);
+const par = (x) => (x < 0 ? `(${x})` : `${x}`);
+const sgn = (d) => (d >= 0 ? C.orange : C.purple);
+const axOpts = { strokeColor: "#999", strokeWidth: 1.5, lastArrow: true, ...base, visible: is2 };
+board.create("arrow", [[-2, 0], [5.6, 0]], axOpts);
+board.create("arrow", [[0, -1.5], [0, 3.9]], axOpts);
+board.create("polygon", [[0, 0], [() => U2()[0], () => U2()[1]], [() => U2()[0] + V2()[0], () => U2()[1] + V2()[1]], [() => V2()[0], () => V2()[1]]],
+  { ...base, vertices: { visible: false }, fillColor: () => (Math.abs(det2()) < 1e-9 ? "#777" : sgn(det2())), fillOpacity: 0.3, borders: { strokeColor: "#555", strokeWidth: 1 }, visible: is2 });
+board.create("segment", [[() => V2()[0], () => V2()[1]], [() => F2()[0], () => F2()[1]]], { strokeColor: C.teal, strokeWidth: 3, dash: 2, ...base, visible: is2 });
+board.create("arrow", [[0, 0], [() => U2()[0], () => U2()[1]]], { strokeColor: C.red, strokeWidth: 3.5, ...base, visible: is2 });
+board.create("arrow", [[0, 0], [() => V2()[0], () => V2()[1]]], { strokeColor: C.blue, strokeWidth: 3.5, ...base, visible: is2 });
+const T = (x, y, s, col, vis, o = {}) => board.create("text", [x, y, s], { fontSize: 16, fixed: true, visible: vis, color: col, ...o });
+T(() => U2()[0] + 0.15, () => U2()[1] - 0.45, "u", C.red, is2, { fontSize: 17 });
+T(() => V2()[0] + (STEP === 2 ? -0.3 : -0.1), () => V2()[1] + (STEP === 2 ? -0.45 : 0.3), "v", C.blue, is2, { fontSize: 17 });
+T(() => (V2()[0] + F2()[0]) / 2 + (STEP === 1 ? 0.15 : 0), () => (V2()[1] + F2()[1]) / 2 + (STEP === 1 ? 0.1 : 0.4), () => `h = ${h2().toFixed(2)}`, C.teal, () => is2() && h2() > 1e-9);
+T(-2.9, 4.9, () => `|u| = ${nu2().toFixed(2)},  h = ${h2().toFixed(2)},  area = |u| h = ${(nu2() * h2()).toFixed(2)}`, "#222", is2);
+T(-2.9, 4.4, () => `det = 3·${par(V2()[1])} − ${par(V2()[0])}·1 = ${det2().toFixed(2)}`, () => sgn(det2()), is2);
+
+// ================= R^3 part =================
+const S = 1.5, O3 = [-0.6, 0.4];
+const proj = (p) => [O3[0] + S * (p[0] + 0.55 * p[1]), O3[1] + S * (-0.25 * p[0] + 0.55 * p[1] + p[2])];
+const U = [2, 0, 0], V = [0.5, 1.8, 0], Wv = [0.4, 0.6, 1.6];
+const comb = (a, b, c) => [0, 1, 2].map((i) => a * U[i] + b * V[i] + c * Wv[i]);
+const P = (a, b, c) => proj(comb(a, b, c));
+const cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+const dot3 = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+const det3 = () => dot3(Wv, cross(U, V));
+const baseArea = () => Math.hypot(...cross(U, V));
+const ht = () => { const n = cross(U, V), nn = Math.hypot(...n); return nn < 1e-12 ? 0 : Math.abs(dot3(Wv, n)) / nn; };
+const sht = () => { const n = cross(U, V), nn = Math.hypot(...n); return nn < 1e-12 ? 0 : dot3(Wv, n) / nn; };
+const vcol = () => (Math.abs(det3()) < 1e-9 ? "#777" : sgn(det3()));
+const pf = (a, b, c) => [() => P(a, b, c)[0], () => P(a, b, c)[1]];
+const face = (corners) => board.create("polygon", corners.map(([a, b, c]) => pf(a, b, c)),
+  { ...base, vertices: { visible: false }, fillColor: vcol, fillOpacity: 0.13, borders: { strokeWidth: 0, strokeColor: "none" }, visible: is3 });
+[[0, 0, 0], [0, 0, 1]].forEach(([, , k]) => face([[0, 0, k], [1, 0, k], [1, 1, k], [0, 1, k]]));
+[0, 1].forEach((k) => face([[0, k, 0], [1, k, 0], [1, k, 1], [0, k, 1]]));
+[0, 1].forEach((k) => face([[k, 0, 0], [k, 1, 0], [k, 1, 1], [k, 0, 1]]));
+board.create("polygon", [pf(0, 0, 0), pf(1, 0, 0), pf(1, 1, 0), pf(0, 1, 0)],
+  { ...base, vertices: { visible: false }, fillColor: "#777", fillOpacity: 0.28, borders: { strokeColor: "#555", strokeWidth: 1 }, visible: is3 });
+// edges: direction 0 = u (red), 1 = v (blue), 2 = w (green)
+const dirs = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], ecol = [C.red, C.blue, C.green];
+for (let d = 0; d < 3; d++) for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) {
+  const o = [0, 1, 2].filter((i) => i !== d), p0 = [0, 0, 0], p1 = [0, 0, 0];
+  p0[o[0]] = a; p0[o[1]] = b; p1[o[0]] = a; p1[o[1]] = b; p1[d] = 1;
+  const origin = a === 0 && b === 0;
+  const opts = { strokeColor: ecol[d], strokeWidth: origin ? 4 : 1.8, strokeOpacity: origin ? 1 : 0.7, ...base, visible: is3 };
+  if (origin) opts.lastArrow = true;
+  board.create(origin ? "arrow" : "segment", [pf(...p0), pf(...p1)], opts);
+}
+// height of w above the base plane
+const foot = () => proj([Wv[0], Wv[1], 0]);
+board.create("segment", [[() => P(0, 0, 1)[0], () => P(0, 0, 1)[1]], [() => foot()[0], () => foot()[1]]], { strokeColor: C.teal, strokeWidth: 3, dash: 2, ...base, visible: is3 });
+T(() => P(1, 0, 0)[0] + 0.1, () => P(1, 0, 0)[1] - 0.45, "u", C.red, is3, { fontSize: 17 });
+T(() => P(0, 1, 0)[0] + 0.15, () => P(0, 1, 0)[1] + 0.1, "v", C.blue, is3, { fontSize: 17 });
+T(() => P(0, 0, 1)[0] + 0.3, () => P(0, 0, 1)[1] + (Wv[2] >= 0 ? 0.1 : -0.45), "w", C.green, is3, { fontSize: 17 });
+T(() => (P(0, 0, 1)[0] + foot()[0]) / 2 + 0.2, () => (P(0, 0, 1)[1] + foot()[1]) / 2 + 0.45, () => `h = ${sht().toFixed(2)}`, C.teal, () => is3() && ht() > 1e-9);
+T(-3.0, 4.9, () => `base area |u×v| = ${baseArea().toFixed(2)}`, "#555", is3);
+T(-3.0, 4.4, () => (STEP >= 6 ? `signed height = ${sht().toFixed(2)}` : `height h = ${ht().toFixed(2)}`), C.teal, is3);
+T(-3.0, 3.9, () => `volume = ${(baseArea() * ht()).toFixed(2)}`, "#222", is3);
+T(-3.0, 3.4, () => `det(u v w) = ${det3().toFixed(2)}`, vcol, at(5));
+
+// handle for the height of w (payoff)
+const HT = board.create("point", [0, 0], { name: "", size: 7, color: C.green, fillColor: C.green, visible: false, label: { visible: false } });
+const setHandle = () => HT.moveTo(proj(Wv));
+HT.on("drag", () => { let z = (HT.Y() - O3[1]) / S + 0.25 * Wv[0] - 0.55 * Wv[1];
+  z = Math.max(-2.5, Math.min(2.5, z)); if (Math.abs(z) < 0.08) z = 0; Wv[2] = z; setHandle(); board.fullUpdate(); });
+
+onStep((n) => {
+  if (n === 4) { Wv[0] = 1.4; Wv[1] = 1.44; Wv[2] = 0; }
+  else { Wv[0] = 0.4; Wv[1] = 0.6; Wv[2] = n === 6 ? -1.6 : 1.6; }
+  HT.setAttribute({ visible: n === 7 }); setHandle();
+});
+
+// ---- checks ----
+const rnd = (s = 4) => Math.round((Math.random() * 2 * s - s) * 100) / 100;
+const rv = () => [rnd(), rnd(), rnd()];
+const many = (f) => Array.from({ length: 500 }).every(() => f(rv(), rv(), rv()));
+const d3 = (a, b, c) => dot3(a, cross(b, c));
+selftest("det(u v w) = u.(v x w) = w.(u x v) (500 random triples)", () =>
+  many((a, b, c) => { const M = [[a[0], b[0], c[0]], [a[1], b[1], c[1]], [a[2], b[2], c[2]]];
+    const m = (r) => M[r], det = M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
+    return approx(det, d3(a, b, c), 1e-9) && approx(det, dot3(c, cross(a, b)), 1e-9); }));
+selftest("volume = base area x height = |det| (500 random triples)", () =>
+  many((a, b, c) => { const n = cross(a, b), nn = Math.hypot(...n); if (nn < 1e-6) return true;
+    return approx(nn * (Math.abs(dot3(c, n)) / nn), Math.abs(d3(a, b, c)), 1e-9); }));
+selftest("w = alpha u + beta v gives det 0 and height 0; generic triples give det != 0 (500 each)", () =>
+  many((a, b) => { const al = rnd(), be = rnd(), c = a.map((v, i) => al * v + be * b[i]);
+    const n = cross(a, b), nn = Math.hypot(...n);
+    return Math.abs(d3(a, b, c)) < 1e-8 && (nn < 1e-6 || Math.abs(dot3(c, n)) / nn < 1e-8); }) &&
+  many((a, b, c) => Math.abs(d3(a, b, c)) > 1e-12));
+selftest("swapping two vectors flips the sign of det (500)", () => many((a, b, c) => approx(d3(b, a, c), -d3(a, b, c), 1e-9)));
+selftest("2D: area = |u| h = |det|, and det = 0 when v = k u (500 random)", () =>
+  Array.from({ length: 500 }).every(() => { const a = [rnd(), rnd()], b = [rnd(), rnd()], k = rnd(), nu = Math.hypot(...a); if (nu < 1e-3) return true;
+    const t = (a[0] * b[0] + a[1] * b[1]) / (nu * nu), h = Math.hypot(b[0] - t * a[0], b[1] - t * a[1]), det = a[0] * b[1] - b[0] * a[1];
+    return approx(nu * h, Math.abs(det), 1e-8) && Math.abs(a[0] * k * a[1] - k * a[0] * a[1]) < 1e-9; }));
+selftest("worked numbers: 6.5, det 0, 3.6, 1.6, 5.76, dependent w, -5.76", () => {
+  const u = [2, 0, 0], v = [0.5, 1.8, 0];
+  return approx(3 * 2.5 - 1 * 1, 6.5) && 3 * -0.5 - -1.5 * 1 === 0 && approx(Math.hypot(...cross(u, v)), 3.6) &&
+    approx(dot3([0.4, 0.6, 1.6], cross(u, v)), 5.76) && approx(3.6 * 1.6, 5.76) && approx(dot3([0.4, 0.6, -1.6], cross(u, v)), -5.76) &&
+    approx(0.5 * 2 + 0.8 * 0.5, 1.4) && approx(0.8 * 1.8, 1.44) && Math.abs(dot3([1.4, 1.44, 0], cross(u, v))) < 1e-12 && cross(u, v).every((x, i) => approx(x, [0, 0, 3.6][i])); });
+selftest("steps show the claimed values (det 6.5, 0, vol 5.76, 0, det -5.76)", () => { const s = STEP; const out = [];
+  setStep(1); out.push(approx(det2(), 6.5) && approx(nu2() * h2(), 6.5)); setStep(2); out.push(Math.abs(det2()) < 1e-12 && h2() < 1e-12);
+  setStep(3); out.push(approx(baseArea() * ht(), 5.76)); setStep(4); out.push(ht() < 1e-12 && Math.abs(det3()) < 1e-12);
+  setStep(6); out.push(approx(det3(), -5.76) && approx(baseArea() * ht(), 5.76)); setStep(s); return out.every(Boolean); });
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>

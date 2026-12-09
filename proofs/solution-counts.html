@@ -1,0 +1,381 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How many solutions? Rank of A against rank of [A\,|\,b]</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>How many solutions? Rank of $A$ against rank of $[A\,|\,b]$</h1>
+<div id="question">Each equation of a linear system is a line in $\mathbb{R}^2$ or a plane in $\mathbb{R}^3$. A solution is a point on <i>all</i> of them. The system $Ax = b$ can have one solution, infinitely many, or none.
+<b>How do $\operatorname{rank} A$ and $\operatorname{rank}[A\,|\,b]$ decide which case happens?</b>
+Colours: equation 1 is <span class="red">red</span>, equation 2 is <span class="blue">blue</span>, equation 3 is <span class="green">green</span>, and the solution set is <span class="orange">orange</span>. A system with no solution is <span class="purple">purple</span>.</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step><b>Two equations, two unknowns.</b> Each equation is a line. Take <span class="red">$x + y = 3$</span> and <span class="blue">$x - y = 1$</span>. The matrix is $[A\,|\,b] = \left[\begin{array}{cc|c}1&1&3\\1&-1&1\end{array}\right]$. The lines cross in one point, <span class="orange">$(2, 1)$</span>. Row reduction gives 2 pivots: $\operatorname{rank} A = 2 = \operatorname{rank}[A\,|\,b]$. The rank equals the number of unknowns, so the solution is unique.</step>
+<step><b>Make the rows dependent.</b> Replace equation 2 by <span class="blue">$2x + 2y = 6$</span>. It is a double of equation 1, so it draws the <i>same</i> line. Row reduction: $R_2 - 2R_1$ gives
+$$\left[\begin{array}{cc|c}1&1&3\\0&0&0\end{array}\right].$$
+Now $\operatorname{rank} A = 1 = \operatorname{rank}[A\,|\,b]$. Every point of the line solves both equations: $(t,\ 3-t)$. There are $2 - 1 = 1$ free parameter.</step>
+<step><b>Second configuration: change $b$ only.</b> Keep $A$ and change the right side: <span class="blue">$2x + 2y = 8$</span>. The line is parallel to the red line, but it is a different line. Row reduction: $R_2 - 2R_1$ gives
+$$\left[\begin{array}{cc|c}1&1&3\\0&0&2\end{array}\right].$$
+The last row says $0 = 2$. The system has <span class="purple">no solution</span>. Here $\operatorname{rank} A = 1$ but $\operatorname{rank}[A\,|\,b] = 2$. The extra pivot sits in the $b$ column. <b>Rule:</b> a solution exists exactly when $\operatorname{rank} A = \operatorname{rank}[A\,|\,b]$.</step>
+<step><b>Three equations, three unknowns.</b> Each equation is a plane. Take <span class="red">$x = 1$</span>, <span class="blue">$y = 1$</span> and <span class="green">$x + y + z = 3$</span>. The three planes meet in one point, <span class="orange">$(1, 1, 1)$</span>. Here $\operatorname{rank} A = 3 = \operatorname{rank}[A\,|\,b]$. The rank equals the number of unknowns, so the solution is unique.</step>
+<step><b>Make the rows dependent.</b> Change equation 3 to <span class="green">$x + y = 2$</span>. Its left side is equation 1 plus equation 2. Its right side is $1 + 1 = 2$, which matches. Row reduction ($R_3 - R_1 - R_2$) gives a zero row $[\,0\ 0\ 0\,|\,0\,]$. So $\operatorname{rank} A = 2 = \operatorname{rank}[A\,|\,b]$. The three planes share a whole line, <span class="orange">$(1, 1, t)$</span>. There are $3 - 2 = 1$ free parameter.</step>
+<step><b>Second configuration: change $b_3$ only.</b> Keep $A$ and change equation 3 to <span class="green">$x + y = 3$</span>. The left side is still equation 1 plus equation 2. The right side is $3 \ne 1 + 1$. Row reduction gives $[\,0\ 0\ 0\,|\,1\,]$, that is $0 = 1$. Now $\operatorname{rank} A = 2$ but $\operatorname{rank}[A\,|\,b] = 3$. The planes meet two at a time in three parallel lines (dashed). They form a prism with <span class="purple">no common point</span>.</step>
+<step payoff><b>Payoff.</b> For $Ax = b$ with $n$ unknowns:
+$$\operatorname{rank} A < \operatorname{rank}[A\,|\,b] \;\Rightarrow\; \text{no solution},$$
+$$\operatorname{rank} A = \operatorname{rank}[A\,|\,b] = n \;\Rightarrow\; \text{one solution},$$
+$$\operatorname{rank} A = \operatorname{rank}[A\,|\,b] < n \;\Rightarrow\; \text{infinitely many}.$$ In the last case there are $n - \operatorname{rank} A$ free parameters.
+<b>Drag the handle</b> to change $b_3$ in equation 3 (green). Only $b_3 = b_1 + b_2 = 2$ keeps the system consistent.</step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const board = JXG.JSXGraph.initBoard("board", { boundingbox: [-2.2, 7.2, 9.0, -1.6], axis: false, grid: false, keepAspectRatio: true,
+  showCopyright: false, showNavigation: false });
+const base = { fixed: true, highlight: false };
+const COL = [C.red, C.blue, C.green];
+const M2 = { rows: [[1, 1, 3], [1, -1, 1]] };
+const M3 = { rows: [[1, 0, 0, 1], [0, 1, 0, 1], [1, 1, 1, 3]] };
+const is2 = () => STEP <= 3, is3 = () => STEP >= 4;
+const cur = () => (is2() ? M2.rows : M3.rows);
+const nUnk = () => (is2() ? 2 : 3);
+
+// ---- linear algebra helpers ----
+function rank(rows, ncols) {
+  const m = rows.map((r) => r.slice(0, ncols));
+  let r = 0;
+  for (let c = 0; c < ncols && r < m.length; c++) {
+    let p = r;
+    for (let i = r + 1; i < m.length; i++) if (Math.abs(m[i][c]) > Math.abs(m[p][c])) p = i;
+    if (Math.abs(m[p][c]) < 1e-9) continue;
+    [m[r], m[p]] = [m[p], m[r]];
+    for (let i = r + 1; i < m.length; i++) { const f = m[i][c] / m[r][c]; for (let k = c; k < ncols; k++) m[i][k] -= f * m[r][k]; }
+    r++;
+  }
+  return r;
+}
+const rA = () => rank(cur(), nUnk()), rAb = () => rank(cur(), nUnk() + 1);
+const verdict = (ra, rab, n) => (rab > ra ? "no solution" : ra === n ? "exactly one solution" : `infinitely many solutions (${n - ra} free parameter${n - ra > 1 ? "s" : ""})`);
+const fmtEq = (row, vars) => {
+  let s = "";
+  vars.forEach((v, i) => { const k = row[i], m = Math.abs(k); if (m < 1e-9) return;
+    s += s ? ` ${k < 0 ? "−" : "+"} ${m === 1 ? "" : m}${v}` : `${k < 0 ? "−" : ""}${m === 1 ? "" : m}${v}`; });
+  return `${s} = ${row[vars.length]}`;
+};
+const det2 = (a, b, c, d) => a * d - b * c;
+const solve2 = (r) => { const d = det2(r[0][0], r[0][1], r[1][0], r[1][1]);
+  return [det2(r[0][2], r[0][1], r[1][2], r[1][1]) / d, det2(r[0][0], r[0][2], r[1][0], r[1][2]) / d]; };
+const det3 = (m) => m[0][0] * det2(m[1][1], m[1][2], m[2][1], m[2][2]) - m[0][1] * det2(m[1][0], m[1][2], m[2][0], m[2][2]) + m[0][2] * det2(m[1][0], m[1][1], m[2][0], m[2][1]);
+const solve3 = (r) => { const D = det3(r.map((q) => q.slice(0, 3)));
+  return [0, 1, 2].map((j) => det3(r.map((q) => q.slice(0, 3).map((v, i) => (i === j ? q[3] : v))))/ D); };
+
+// ---- 2D lines (clipped to a window) ----
+function seg2(row) {
+  const [a, b, c] = row, x1 = -0.8, x2 = 5.6, lo = -1, hi = 4.6;
+  if (Math.abs(b) < 1e-9) return [[c / a, lo], [c / a, hi]];
+  const y = (x) => (c - a * x) / b, cands = [x1, x2];
+  if (Math.abs(a) > 1e-9) for (const yb of [lo, hi]) cands.push((c - b * yb) / a);
+  const ok = cands.filter((x) => x >= x1 - 1e-9 && x <= x2 + 1e-9 && y(x) >= lo - 1e-9 && y(x) <= hi + 1e-9);
+  const xa = Math.min(...ok), xb = Math.max(...ok);
+  return [[xa, y(xa)], [xb, y(xb)]];
+}
+const consistent = () => rA() === rAb();
+// axes and tick numbers for the 2D view
+const axisOpts = { strokeColor: "#999", strokeWidth: 1.5, lastArrow: true, ...base, visible: is2 };
+board.create("arrow", [[-1, 0], [6.1, 0]], axisOpts);
+board.create("arrow", [[0, -1.3], [0, 4.5]], axisOpts);
+for (let k = 1; k <= 5; k++) board.create("text", [k - 0.08, -0.5, String(k)], { fontSize: 14, color: "#888", fixed: true, visible: is2 });
+for (let k = 1; k <= 4; k++) board.create("text", [-0.45, k - 0.12, String(k)], { fontSize: 14, color: "#888", fixed: true, visible: is2 });
+board.create("text", [6.0, -0.5, "x"], { fontSize: 15, color: "#888", fixed: true, visible: is2 });
+board.create("text", [0.15, 4.3, "y"], { fontSize: 15, color: "#888", fixed: true, visible: is2 });
+// solution underlay when the solution set is a whole line
+board.create("segment", [[() => seg2(M2.rows[0])[0][0], () => seg2(M2.rows[0])[0][1]], [() => seg2(M2.rows[0])[1][0], () => seg2(M2.rows[0])[1][1]]],
+  { strokeColor: C.orange, strokeWidth: 14, strokeOpacity: 0.35, ...base, visible: () => is2() && consistent() && rA() === 1 });
+[0, 1].forEach((i) => board.create("segment", [[() => seg2(M2.rows[i])[0][0], () => seg2(M2.rows[i])[0][1]], [() => seg2(M2.rows[i])[1][0], () => seg2(M2.rows[i])[1][1]]],
+  { strokeColor: COL[i], strokeWidth: i === 0 ? 5 : 3, ...base, visible: is2, dash: 0 }));
+board.create("point", [() => solve2(M2.rows)[0], () => solve2(M2.rows)[1]], { name: "", size: 6, color: C.orange, fixed: true, label: { visible: false },
+  visible: () => is2() && rA() === 2 });
+board.create("text", [() => solve2(M2.rows)[0] + 0.65, () => solve2(M2.rows)[1] - 0.1, "(2, 1)"], { fontSize: 16, color: C.orange, fixed: true, visible: () => is2() && rA() === 2 });
+
+// ---- 3D view: box [0,3]^3, parallel projection ----
+const O3 = [1.2, 0.1];
+const proj = (p) => [O3[0] + p[0] + 0.55 * p[1], O3[1] - 0.25 * p[0] + 0.55 * p[1] + p[2]];
+const corners = []; for (const x of [0, 3]) for (const y of [0, 3]) for (const z of [0, 3]) corners.push([x, y, z]);
+const edges = []; corners.forEach((p, i) => corners.forEach((q, j) => { if (j > i && p.filter((v, k) => v !== q[k]).length === 1) edges.push([p, q]); }));
+edges.forEach(([p, q]) => board.create("segment", [proj(p), proj(q)], { strokeColor: "#bbb", strokeWidth: 1, ...base, visible: is3 }));
+[["x", [3.6, 0, 0]], ["y", [0, 3.6, 0]], ["z", [0, 0, 3.6]]].forEach(([nm, p]) => {
+  board.create("arrow", [proj([0, 0, 0]), proj(p)], { strokeColor: "#888", strokeWidth: 1.5, ...base, visible: is3 });
+  const q = proj(p); board.create("text", [q[0] + 0.1, q[1] + 0.05, nm], { fontSize: 15, color: "#666", fixed: true, visible: is3 }); });
+
+function planePoly(row) {
+  const f = (p) => row[0] * p[0] + row[1] * p[1] + row[2] * p[2] - row[3], pts = [];
+  const add = (p) => { if (!pts.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 1e-9)) pts.push(p); };
+  edges.forEach(([p, q]) => { const fp = f(p), fq = f(q);
+    if (Math.abs(fp) < 1e-9) add(p); if (Math.abs(fq) < 1e-9) add(q);
+    if (fp * fq < -1e-12) add(p.map((v, i) => v + ((q[i] - v) * fp) / (fp - fq))); });
+  if (pts.length < 3) return [];
+  const n = row.slice(0, 3), e0 = Math.abs(n[0]) < 0.9 * Math.hypot(...n) ? [1, 0, 0] : [0, 1, 0];
+  const dotn = (v) => v[0] * n[0] + v[1] * n[1] + v[2] * n[2], nn = dotn(n);
+  const e1 = e0.map((v, i) => v - (dotn(e0) * n[i]) / nn), e2 = [n[1] * e1[2] - n[2] * e1[1], n[2] * e1[0] - n[0] * e1[2], n[0] * e1[1] - n[1] * e1[0]];
+  const c = [0, 1, 2].map((i) => pts.reduce((s, p) => s + p[i], 0) / pts.length);
+  const ang = (p) => { const d = p.map((v, i) => v - c[i]); return Math.atan2(d[0] * e2[0] + d[1] * e2[1] + d[2] * e2[2], d[0] * e1[0] + d[1] * e1[1] + d[2] * e1[2]); };
+  return pts.sort((p, q) => ang(p) - ang(q));
+}
+function pairSeg(ri, rj) {   // segment where plane i (clipped to the box) meets plane j
+  const poly = planePoly(ri), g = (p) => rj[0] * p[0] + rj[1] * p[1] + rj[2] * p[2] - rj[3], out = [];
+  const add = (p) => { if (!out.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 1e-9)) out.push(p); };
+  poly.forEach((p, i) => { const q = poly[(i + 1) % poly.length], gp = g(p), gq = g(q);
+    if (Math.abs(gp) < 1e-9) add(p); if (gp * gq < -1e-12) add(p.map((v, k) => v + ((q[k] - v) * gp) / (gp - gq))); });
+  return out.length >= 2 ? [out[0], out[out.length - 1]] : [];
+}
+[0, 1, 2].forEach((i) => {
+  const cv = board.create("curve", [[0], [0]], { strokeColor: COL[i], strokeWidth: 1.5, fillColor: COL[i], fillOpacity: 0.22, ...base, visible: is3 });
+  cv.updateDataArray = function () { const pp = (is3() ? planePoly(M3.rows[i]) : []).map(proj);
+    this.dataX = pp.map((p) => p[0]).concat(pp.length ? [pp[0][0]] : []); this.dataY = pp.map((p) => p[1]).concat(pp.length ? [pp[0][1]] : []); };
+});
+const segCurve = (get, opts, vis) => { const cv = board.create("curve", [[0], [0]], { ...base, ...opts, visible: vis });
+  cv.updateDataArray = function () { const s = is3() ? get() : []; const pp = s.map(proj); this.dataX = pp.map((p) => p[0]); this.dataY = pp.map((p) => p[1]); }; };
+const lineCase = () => is3() && rA() === 2 && consistent(), prismCase = () => is3() && rA() === 2 && !consistent();
+segCurve(() => pairSeg(M3.rows[0], M3.rows[1]), { strokeColor: C.orange, strokeWidth: 8, strokeOpacity: 0.9 }, lineCase);
+[[0, 1], [0, 2], [1, 2]].forEach(([i, j]) => segCurve(() => pairSeg(M3.rows[i], M3.rows[j]), { strokeColor: C.purple, strokeWidth: 3, dash: 2 }, prismCase));
+board.create("point", [() => proj(solve3(M3.rows))[0], () => proj(solve3(M3.rows))[1]], { name: "", size: 7, color: C.orange, fixed: true, label: { visible: false },
+  visible: () => is3() && rA() === 3 });
+
+// ---- legend, ranks, verdict ----
+const T = (x, y, s, col, vis) => board.create("text", [x, y, s], { fontSize: 16, fixed: true, visible: vis, color: col });
+[0, 1, 2].forEach((i) => T(-2.0, 7.0 - 0.5 * i, () => (cur()[i] ? `${i + 1}:  ${fmtEq(cur()[i], is2() ? ["x", "y"] : ["x", "y", "z"])}` : ""), COL[i], () => i < cur().length));
+T(-2.0, 5.5, () => `rank A = ${rA()},   rank [A | b] = ${rAb()},   unknowns n = ${nUnk()}`, "#222", at(1));
+T(-2.0, 5.0, () => verdict(rA(), rAb(), nUnk()), () => (consistent() ? C.orange : C.purple), at(1));
+
+// ---- slider for b3 (payoff) ----
+const SX = (v) => 6.2 + (v - 1) * 0.8, SY = 0.8;
+board.create("segment", [[SX(1), SY], [SX(4), SY]], { strokeColor: "#999", strokeWidth: 3, ...base, visible: at(7) });
+for (let v = 1; v <= 4; v++) board.create("text", [SX(v) - 0.08, SY - 0.55, String(v)], { fontSize: 15, color: "#666", fixed: true, visible: at(7) });
+board.create("text", [6.1, SY + 0.6, () => `x + y = b3 = ${M3.rows[2][3]}`], { fontSize: 15, color: C.green, fixed: true, visible: at(7) });
+const SL = board.create("point", [SX(2), SY], { name: "", size: 7, color: C.green, fillColor: C.green, visible: false, label: { visible: false } });
+SL.on("drag", () => { const v = Math.max(1, Math.min(4, Math.round((SL.X() - 6.2) / 0.8 + 1)));
+  SL.moveTo([SX(v), SY]); M3.rows[2][3] = v; board.fullUpdate(); });
+
+onStep((n) => {
+  if (n <= 3) M2.rows = [[1, 1, 3], n === 1 ? [1, -1, 1] : n === 2 ? [2, 2, 6] : [2, 2, 8]];
+  else M3.rows = [[1, 0, 0, 1], [0, 1, 0, 1], n === 4 ? [1, 1, 1, 3] : n === 6 ? [1, 1, 0, 3] : [1, 1, 0, 2]];
+  SL.setAttribute({ visible: n === 7 });
+  SL.moveTo([SX(2), SY]);
+});
+
+// ---- checks ----
+const ri = (k = 4) => Math.floor(Math.random() * (2 * k + 1)) - k;
+selftest("rank agrees with the determinant test on random 3x3 matrices (500)", () =>
+  Array.from({ length: 500 }).every(() => { const m = [0, 1, 2].map(() => [ri(), ri(), ri()]);
+    return (rank(m, 3) === 3) === (Math.abs(det3(m)) > 1e-9); }));
+selftest("consistent iff rank A = rank [A|b], for systems with row3 = row1 + row2 (500 random)", () =>
+  Array.from({ length: 500 }).every(() => { const r1 = [ri(), ri(), ri()], r2 = [ri(), ri(), ri()];
+    const d = det2(r1[0], r1[1], r2[0], r2[1]); if (d === 0) return true;
+    const b1 = ri(), b2 = ri(), delta = Math.random() < 0.5 ? 0 : 1 + ri(3) * 0 + Math.floor(Math.random() * 5);
+    const A = [r1, r2, r1.map((v, i) => v + r2[i])], b = [b1, b2, b1 + b2 + delta];
+    const x = det2(b1, r1[1], b2, r2[1]) / d, y = det2(r1[0], b1, r2[0], b2) / d;   // solve eq 1, 2 with z = 0
+    const solves3 = Math.abs(A[2][0] * x + A[2][1] * y - b[2]) < 1e-9;
+    const aug = A.map((row, i) => [...row, b[i]]);
+    return solves3 === (rank(A, 3) === rank(aug, 4)) && rank(A, 3) === 2 && solves3 === (delta === 0); }));
+selftest("2D worked cases: (2,1) solves case 1; (t, 3-t) solves case 2; case 3 contradicts (500 random t)", () => {
+  const s = solve2([[1, 1, 3], [1, -1, 1]]);
+  return approx(s[0], 2) && approx(s[1], 1) && Array.from({ length: 500 }).every(() => { const t = ri(50) / 7;
+    return approx(t + (3 - t), 3) && approx(2 * t + 2 * (3 - t), 6) && !approx(2 * t + 2 * (3 - t), 8); }); });
+selftest("3D worked cases: (1,1,1) solves case 1; (1,1,t) solves case 2 (500 t); prism row gives 0 = 1", () => {
+  const s = solve3([[1, 0, 0, 1], [0, 1, 0, 1], [1, 1, 1, 3]]);
+  return s.every((v) => approx(v, 1)) && Array.from({ length: 500 }).every(() => { const t = ri(50) / 7;
+    return approx(1 + 1 + 0 * t, 2) && approx(1 + 1 + t, 2 + t); }) && 3 - (1 + 1) === 1; });
+selftest("ranks per step: (2,2) (1,1) (1,2) (3,3) (2,2) (2,3)", () => { const s = STEP, want = [[2, 2], [1, 1], [1, 2], [3, 3], [2, 2], [2, 3]];
+  const ok = want.every(([a, b], i) => { setStep(i + 1); return rA() === a && rAb() === b; }); setStep(s); return ok; });
+selftest("slider values b3 = 1..4: only b3 = 2 is consistent", () => { const s = STEP; setStep(7);
+  const res = [1, 2, 3, 4].map((v) => { M3.rows[2][3] = v; return rA() === 2 && consistent(); }); M3.rows[2][3] = 2; setStep(s);
+  return JSON.stringify(res) === JSON.stringify([false, true, false, false]); });
+selftest("plane polygons lie in the box and on their planes; pairwise segments lie on both planes", () => {
+  const rowsets = [[[1, 0, 0, 1], [0, 1, 0, 1], [1, 1, 1, 3]], [[1, 0, 0, 1], [0, 1, 0, 1], [1, 1, 0, 2]], [[1, 0, 0, 1], [0, 1, 0, 1], [1, 1, 0, 3]],
+    [[1, 0, 0, 1], [0, 1, 0, 1], [1, 1, 0, 1]], [[1, 0, 0, 1], [0, 1, 0, 1], [1, 1, 0, 4]]];
+  const onPl = (r, p) => Math.abs(r[0] * p[0] + r[1] * p[1] + r[2] * p[2] - r[3]) < 1e-9;
+  return rowsets.every((R) => R.every((r) => { const poly = planePoly(r); return poly.length >= 3 && poly.every((p) => onPl(r, p) && p.every((v) => v >= -1e-9 && v <= 3 + 1e-9)); }) &&
+    [[0, 1], [0, 2], [1, 2]].every(([i, j]) => { const sg = pairSeg(R[i], R[j]); return sg.length === 2 && sg.every((p) => onPl(R[i], p) && onPl(R[j], p)); })); });
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,269 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The comparison test: |a_k| \le M\,b_k and \sum b_k converges \Rightarrow \sum a_k converges absolutely</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>The comparison test: $|a_k| \le M\,b_k$ and $\sum b_k$ converges $\Rightarrow$ $\sum a_k$ converges absolutely</h1>
+<div id="question">The series $\sum b_k$ converges and all $b_k \ge 0$. Another series has terms with $|a_k| \le M\,b_k$ for a constant $M$.
+<b>Why does $\sum a_k$ converge, even if the signs of $a_k$ are mixed?</b>
+Colours: terms <span class="blue">$|a_k|$</span> are blue, the comparison terms <span class="orange">$M b_k$</span> are orange, partial sums of $|a_k|$ are blue, partial sums of the signed series <span class="purple">$s_n$</span> are purple, the lifted terms <span class="teal">$a_k + |a_k|$</span> are teal, bounds are <span class="red">red</span>. We use $\mathbb N = \{1, 2, 3, \dots\}$.</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step>Take $a_k = \dfrac{k+2}{k^3}$. Draw the <span class="blue">bars $|a_k|$</span>: heights $3,\ \tfrac12,\ \tfrac5{27},\ \dots$ They are all positive, and they shrink. Does the area of the bars stay bounded?</step>
+<step>Compare with $b_k = \tfrac1{k^2}$, which converges (see the demo on $\sum 1/k^p$). Take $M = 3$. Draw the <span class="orange">bars $M b_k = 3/k^2$</span> behind the blue ones. Each blue bar fits inside its orange bar, because $k + 2 \le 3k$ for $k \ge 1$:
+$$\textcolor{#1565c0}{|a_k|} = \frac{k+2}{k^3} \le \frac{3k}{k^3} = \textcolor{#ef6c00}{3 \cdot \tfrac1{k^2}}.$$</step>
+<step>Stack the bars. Bars inside bars give areas inside areas: $\textcolor{#1565c0}{A_n} = \sum_{k\le n} |a_k| \le \textcolor{#ef6c00}{M B_n}$ with $B_n = \sum_{k \le n} b_k < 2$. So $A_n < \textcolor{#c62828}{6}$. The partial sums $A_n$ <b>increase and are bounded</b>, so they converge. Check: $A_{16} = 3.985 \le 3 \cdot 1.584 = 4.753 < 6$.</step>
+<step><b>Second configuration: mixed signs.</b> Take $a_k = \dfrac{\sin k}{k^2}$, with $k$ in radians. The signs jump around, so there is no ordered "bars inside bars" picture for $a_k$ itself. Compare the <b>absolute values</b> instead: $|a_k| \le \tfrac1{k^2}$, so $M = 1$. The <span class="blue">bars $|a_k|$</span> still fit in the <span class="orange">bars $b_k$</span>, whichever side of the axis $a_k$ lies on.</step>
+<step><b>Why this is enough.</b> Lift each signed bar by its own height: $c_k = a_k + |a_k|$. This is $0$ if $a_k < 0$, and $2|a_k|$ if $a_k \ge 0$. So $0 \le \textcolor{#00838f}{c_k} \le 2|a_k| \le \textcolor{#ef6c00}{2 b_k}$. The <span class="teal">teal bars</span> sit under the orange ceiling $2 b_k$. Comparison with $M = 2$ shows that $\sum c_k$ converges.</step>
+<step>Now undo the lift: $\textcolor{#6a1b9a}{s_n} = \sum_{k \le n} a_k = \textcolor{#00838f}{C_n} - \textcolor{#1565c0}{A_n}$, where $C_n = \sum_{k\le n} c_k$ and $A_n = \sum_{k \le n}|a_k|$. Both <span class="teal">$C_n$</span> and <span class="blue">$A_n$</span> converge. So the difference <span class="purple">$s_n$</span> converges. Check: $C_{16} - A_{16} = 2.258 - 1.241 = 1.017 = s_{16}$.</step>
+<step payoff><b>Payoff.</b> If $|a_k| \le M b_k$ and $\sum b_k$ converges, then
+$$\sum |a_k| \le M \sum b_k < \infty.$$
+So $\sum a_k$ converges absolutely.
+Absolute convergence implies convergence, because $a_k = (a_k + |a_k|) - |a_k|$ is a difference of two convergent series. The reverse is false: $\sum (-1)^{k+1}/k$ converges, but $\sum 1/k$ does not. For a series with mixed signs, <b>test $|a_k|$ first</b>.</step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const BB = { 5: [-1.3, 2.2, 17.5, -0.2], 1: [-1.3, 3.4, 17.5, -0.3], 3: [-1.3, 7, 17.5, -0.6], 4: [-1.3, 1.25, 17.5, -1.1], 6: [-1.3, 3, 17.5, -0.4] };
+const board = JXG.JSXGraph.initBoard("board", { boundingbox: BB[1], axis: true, keepAspectRatio: false,
+  showCopyright: false, showNavigation: false, pan: { enabled: false }, zoom: { enabled: false } });
+const N = 16, M1 = 3;
+const a1 = (k) => (k + 2) / (k ** 3), b = (k) => 1 / (k * k), a2 = (k) => Math.sin(k) / (k * k);
+const cum = (f, n) => { let s = 0; for (let k = 1; k <= n; k++) s += f(k); return s; };
+const between = (lo, hi) => () => STEP >= lo && STEP <= hi;
+const rect = (x0, x1, y0, y1, col, op, vis, sw) => board.create("polygon", [[x0, y0], [x1, y0], [x1, y1], [x0, y1]],
+  { fixed: true, highlight: false, vertices: { visible: false }, borders: { strokeColor: col, strokeWidth: sw || 1 }, fillColor: col, fillOpacity: op, visible: vis });
+const dot = (x, y, col, vis) => board.create("point", [x, y], { size: 3, color: col, fixed: true, withLabel: false, visible: vis });
+const text = (x, y, s, col, vis) => board.create("text", [x, y, s], { fontSize: 15, color: col, fixed: true, visible: vis });
+
+for (let k = 1; k <= N; k++) {
+  rect(k - 0.4, k + 0.4, 0, M1 * b(k), C.orange, 0.2, between(2, 2));
+  rect(k - 0.25, k + 0.25, 0, a1(k), C.blue, 0.45, between(1, 2));
+  // config 2: orange envelope +-b_k, signed blue bars
+  rect(k - 0.4, k + 0.4, -b(k), b(k), C.orange, 0.12, between(4, 4));
+  rect(k - 0.25, k + 0.25, 0, a2(k), C.blue, 0.5, between(4, 4));
+  // step 5: lifted bars c_k under ceiling 2 b_k
+  rect(k - 0.4, k + 0.4, 0, 2 * b(k), C.orange, 0.12, between(5, 5));
+  rect(k - 0.25, k + 0.25, 0, a2(k) + Math.abs(a2(k)), C.teal, 0.5, between(5, 5));
+  // step 3: partial sums
+  dot(k, cum((j) => Math.abs(a1(j)), k), C.blue, between(3, 3)); dot(k, M1 * cum(b, k), C.orange, between(3, 3));
+  // step 6-7: C_n, A_n, s_n
+  dot(k, cum((j) => a2(j) + Math.abs(a2(j)), k), C.teal, between(6, 7));
+  dot(k, cum((j) => Math.abs(a2(j)), k), C.blue, between(6, 7));
+  dot(k, cum(a2, k), C.purple, between(6, 7));
+}
+board.create("line", [[0, 6], [1, 6]], { strokeColor: C.red, dash: 2, strokeWidth: 2, fixed: true, highlight: false, visible: between(3, 3) });
+text(8, 6.2, "bound 2M = 6", C.red, between(3, 3));
+text(6, 3.0, "● A_n = Σ|a_k|", C.blue, between(3, 3));
+text(6, 2.5, "● M·B_n (B_n = Σ b_k)", C.orange, between(3, 3));
+text(7, 3.2, "blue bars |a_k| inside orange bars 3/k²", "#333", between(2, 2));
+text(7, 1.0, "bars sin(k)/k² inside ±1/k²", "#333", between(4, 4));
+text(7, 0.75, "orange: ±1/k², blue: a_k", "#333", between(4, 4));
+text(6, 1.8, "teal: c_k = a_k + |a_k|", C.teal, between(5, 5));
+text(6, 1.6, "orange ceiling: 2/k²", C.orange, between(5, 5));
+text(6, 0.75, "● C_n = Σ c_k", C.teal, between(6, 7));
+text(6, 0.5, "● A_n = Σ |a_k|", C.blue, between(6, 7));
+text(6, 0.25, "● s_n = C_n − A_n", C.purple, between(6, 7));
+board.create("line", [[0, 0], [1, 0]], { strokeColor: "#999", fixed: true, highlight: false, visible: between(4, 5) });
+onStep((n) => { board.setBoundingBox(n === 5 ? BB[5] : n === 3 ? BB[3] : n >= 6 ? BB[6] : n >= 4 ? BB[4] : BB[1], false); });
+
+// ---- checks ----
+selftest("config 1: |a_k| <= 3/k^2 for k = 1..10^6 (k + 2 <= 3k)", () => { for (let k = 1; k <= 1e6; k++) if (a1(k) > 3 * b(k) + 1e-18) return k; return true; });
+selftest("config 1: A_n <= 3 B_n < 6 for n up to 20000; worked numbers A_16 = 3.985, 3 B_16 = 4.753", () => {
+  for (let n = 1; n <= 20000; n += 13) if (cum(a1, n) > 3 * cum(b, n) + 1e-12 || 3 * cum(b, n) >= 6) return n;
+  return approx(cum(a1, 16), 3.9848, 1e-4) && approx(3 * cum(b, 16), 4.7530, 1e-4) && approx(a1(1), 3) && approx(a1(2), 0.5) && approx(a1(3), 5 / 27); });
+selftest("config 2: |sin k|/k^2 <= 1/k^2, c_k in [0, 2|a_k|], and s_n = C_n - A_n (k up to 10^5)", () => {
+  for (let k = 1; k <= 1e5; k++) { const c = a2(k) + Math.abs(a2(k)); if (Math.abs(a2(k)) > b(k) + 1e-18 || c < 0 || c > 2 * Math.abs(a2(k)) + 1e-18) return k; }
+  const n = 16; return approx(cum(a2, n), cum((j) => a2(j) + Math.abs(a2(j)), n) - cum((j) => Math.abs(a2(j)), n)) && approx(cum(a2, 16), 1.0169, 1e-3)
+    && approx(cum((j) => a2(j) + Math.abs(a2(j)), 16), 2.2577, 1e-3) && approx(cum((j) => Math.abs(a2(j)), 16), 1.2408, 1e-3); });
+selftest("general: 300 random sign sequences with |a_k| <= M b_k have |s_n - s_m| <= M * tail of b (n > m)", () =>
+  Array.from({ length: 300 }).every(() => { const Mx = 0.5 + Math.random() * 5, a = Array.from({ length: 2001 }, (_, k) => (k === 0 ? 0 : (Math.random() * 2 - 1) * Mx * b(k)));
+    const m = 1 + Math.floor(Math.random() * 500), n = m + 1 + Math.floor(Math.random() * 1000);
+    let s = 0; for (let k = m + 1; k <= n; k++) s += a[k]; let tail = 0; for (let k = m + 1; k <= n; k++) tail += Mx * b(k); return Math.abs(s) <= tail + 1e-12; }));
+selftest("lift identity: a + |a| is 0 for a < 0 and 2|a| for a >= 0 (1000 random reals)", () =>
+  Array.from({ length: 1000 }).every(() => { const x = Math.random() * 20 - 10; return approx(x + Math.abs(x), x < 0 ? 0 : 2 * x); }));
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>

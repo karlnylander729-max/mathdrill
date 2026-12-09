@@ -1,0 +1,299 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The columns of a matrix are the images of e_1 and e_2</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>The columns of a matrix are the images of $e_1$ and $e_2$</h1>
+<div id="question">A linear map $T:\mathbb{R}^2\to\mathbb{R}^2$ sends <span class="red">$e_1 = (1,0)$</span> to <span class="red">$T(e_1)$</span> and <span class="blue">$e_2 = (0,1)$</span> to <span class="blue">$T(e_2)$</span>.
+<b>Where does it send any other vector $x = x_1 e_1 + x_2 e_2$, and what is its matrix?</b>
+Colours: everything built from <span class="red">$e_1$</span> is red, everything built from <span class="blue">$e_2$</span> is blue, and <span class="green">$x$ and $T(x)$</span> are green.</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step>Draw the input plane with its grid. The basis vectors are <span class="red">$e_1 = (1,0)$</span> and <span class="blue">$e_2 = (0,1)$</span>. The grey square is the unit square. The green vector is <span class="green">$x = 1.5\,e_1 + 2\,e_2$</span>.</step>
+<step>Apply $T$ to the whole plane. Drag the slider to watch the grid move. The vector <span class="red">$e_1$</span> goes to <span class="red">$T(e_1) = (2, 1)$</span>. The vector <span class="blue">$e_2$</span> goes to <span class="blue">$T(e_2) = (-1, 1)$</span>. Grid lines stay straight and parallel. The unit square becomes a parallelogram.</step>
+<step>Follow <span class="green">$x$</span>. It sits at the grid point "1.5 steps along <span class="red">$e_1$</span>, then 2 steps along <span class="blue">$e_2$</span>". The image grid has the same steps, but along <span class="red">$T(e_1)$</span> and <span class="blue">$T(e_2)$</span>. So $T(x)$ is the point "1.5 steps along <span class="red">$T(e_1)$</span>, then 2 steps along <span class="blue">$T(e_2)$</span>". This is the parallelogram rule.</step>
+<step>Write the same fact as an equation. Linearity gives
+$$T(x) = {\color{#c62828}x_1}\,T(e_1) + {\color{#1565c0}x_2}\,T(e_2)$$ $$= 1.5\binom{2}{1} + 2\binom{-1}{1} = \binom{1}{3.5}.$$
+The right side is a matrix times a vector: the matrix has <span class="red">$T(e_1)$</span> and <span class="blue">$T(e_2)$</span> as its columns.</step>
+<step><b>Second configuration: a reflection.</b> Now <span class="red">$T(e_1) = (0.6, 0.8)$</span> and <span class="blue">$T(e_2) = (0.8, -0.6)$</span>. The map mirrors the plane in the line $y = x/2$. The recipe is the same: $T(x) = 1.5\,T(e_1) + 2\,T(e_2) = (2.5, 0)$. But <span class="blue">$T(e_2)$</span> is now <i>clockwise</i> from <span class="red">$T(e_1)$</span>. The square keeps its area and loses its orientation. The determinant is $-1$.</step>
+<step payoff><b>Payoff.</b> $$A = \bigl(\,{\color{#c62828}T(e_1)}\ \ {\color{#1565c0}T(e_2)}\,\bigr)$$ $$T(x) = Ax = {\color{#c62828}x_1}\,T(e_1) + {\color{#1565c0}x_2}\,T(e_2).$$
+To build the matrix of $T$, put <span class="red">$T(e_1)$</span> in column 1 and <span class="blue">$T(e_2)$</span> in column 2. Never put them in rows. <b>Drag the two image vectors</b> and watch $T(x)$ follow. The parallelogram is orange when $\det A > 0$ and purple when $\det A < 0$.</step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const board = JXG.JSXGraph.initBoard("board", { boundingbox: [-3.8, 5.2, 5.5, -2.4], axis: true, keepAspectRatio: true,
+  showCopyright: false, showNavigation: false, grid: false });
+const CFG1 = [[2, 1], [-1, 1]], CFG2 = [[0.6, 0.8], [0.8, -0.6]];
+const X1 = 1.5, X2 = 2;
+const between = (lo, hi) => () => STEP >= lo && STEP <= hi;
+const T1 = board.create("point", CFG1[0], { name: "T(e₁)", color: C.red, size: 4, fixed: true, label: { color: C.red, fontSize: 16 }, visible: at(2) });
+const T2 = board.create("point", CFG1[1], { name: "T(e₂)", color: C.blue, size: 4, fixed: true, label: { color: C.blue, fontSize: 16 }, visible: at(2) });
+const slider = board.create("slider", [[-3.3, -1.7], [0.5, -1.7], [0, 1, 1]], { name: "t", visible: only(2), snapWidth: 0.01 });
+const tt = () => (STEP === 1 ? 0 : STEP === 2 ? slider.Value() : 1);
+const mapT = (t, x, y) => [(1 - t) * x + t * (T1.X() * x + T2.X() * y), (1 - t) * y + t * (T1.Y() * x + T2.Y() * y)];
+const P = (x, y) => [() => mapT(tt(), x, y)[0], () => mapT(tt(), x, y)[1]];
+const det = () => T1.X() * T2.Y() - T2.X() * T1.Y();
+const sgn = () => (det() >= 0 ? C.orange : C.purple);
+
+// original grid (grey) and image grid (teal)
+for (let k = -7; k <= 7; k++) {
+  board.create("segment", [[k, -7], [k, 7]], { strokeColor: "#cfd8dc", strokeWidth: 1, fixed: true, highlight: false, visible: upto(3) });
+  board.create("segment", [[-7, k], [7, k]], { strokeColor: "#cfd8dc", strokeWidth: 1, fixed: true, highlight: false, visible: upto(3) });
+  board.create("segment", [P(k, -7), P(k, 7)], { strokeColor: C.teal, strokeWidth: 1, opacity: 0.4, fixed: true, highlight: false, visible: at(2) });
+  board.create("segment", [P(-7, k), P(7, k)], { strokeColor: C.teal, strokeWidth: 1, opacity: 0.4, fixed: true, highlight: false, visible: at(2) });
+}
+const poly = (pts, o) => board.create("polygon", pts, { fixed: true, highlight: false, vertices: { visible: false },
+  borders: { strokeColor: "#555", strokeWidth: 1 }, ...o });
+poly([[0, 0], [1, 0], [1, 1], [0, 1]], { fillColor: "#999", fillOpacity: 0.3, visible: upto(2) });
+poly([P(0, 0), P(1, 0), P(1, 1), P(0, 1)], { fillColor: sgn, fillOpacity: 0.35, visible: at(2) });
+const arrow = (A, B, col, w) => board.create("arrow", [A, B], { strokeColor: col, strokeWidth: w || 3, fixed: true, highlight: false });
+const arrowV = (A, B, col, w, vis) => board.create("arrow", [A, B], { strokeColor: col, strokeWidth: w || 3, fixed: true, highlight: false, visible: vis });
+arrowV([0, 0], [1, 0], C.red, 3, upto(2)); arrowV([0, 0], [0, 1], C.blue, 3, upto(2));
+const O = [0, 0];
+arrowV(O, T1, C.red, 3, at(2)); arrowV(O, T2, C.blue, 3, at(2));
+const lab = (x, y, txt, col, vis) => board.create("text", [x, y, txt], { color: col, fontSize: 16, fixed: true, visible: vis, anchorX: "middle", anchorY: "middle" });
+lab(0.5, -0.3, "e₁", C.red, upto(2)); lab(-0.3, 0.5, "e₂", C.blue, upto(2));
+
+// input vector x (steps 1-2): components along e1 then e2
+const seg = (A, B, o) => board.create("segment", [A, B], { fixed: true, highlight: false, ...o });
+seg(O, [X1, 0], { strokeColor: C.red, strokeWidth: 4, visible: upto(2) });
+seg([X1, 0], [X1, X2], { strokeColor: C.blue, strokeWidth: 4, visible: upto(2) });
+arrowV(O, [X1, X2], C.green, 3, upto(2));
+lab(X1 + 0.3, X2 + 0.25, "x", C.green, upto(2));
+lab(X1 / 2 + 0.3, -0.7, "1.5 e₁", C.red, only(1));
+lab(X1 + 0.55, X2 / 2, "2 e₂", C.blue, only(1));
+
+// image path (steps 3+): 1.5 T(e1), then 2 T(e2)
+const img = (x1, x2) => [x1 * T1.X() + x2 * T2.X(), x1 * T1.Y() + x2 * T2.Y()];
+const Pa = [() => X1 * T1.X(), () => X1 * T1.Y()], Pb = [() => X2 * T2.X(), () => X2 * T2.Y()];
+const Ax = [() => img(X1, X2)[0], () => img(X1, X2)[1]];
+const vis3 = at(3);
+seg(O, Pa, { strokeColor: C.red, strokeWidth: 4, visible: vis3 });
+seg(Pa, Ax, { strokeColor: C.blue, strokeWidth: 4, visible: vis3 });
+seg(O, Pb, { strokeColor: C.blue, strokeWidth: 2, dash: 2, visible: vis3 });
+seg(Pb, Ax, { strokeColor: C.red, strokeWidth: 2, dash: 2, visible: vis3 });
+arrowV(O, Ax, C.green, 3, vis3);
+board.create("point", Ax, { name: "T(x)", color: C.green, size: 3, fixed: true, label: { color: C.green, fontSize: 16, offset: [8, 6] }, visible: vis3 });
+lab(() => Pa[0]() / 2 + 0.05, () => Pa[1]() / 2 - 0.4, "1.5 T(e₁)", C.red, between(3, 4));
+lab(() => Pa[0]() + (Ax[0]() - Pa[0]()) / 2 + 0.55, () => Pa[1]() + (Ax[1]() - Pa[1]()) / 2 - 0.1, "2 T(e₂)", C.blue, between(3, 4));
+const f = (v) => (Math.round(v * 100) / 100).toString();
+board.create("text", [-3.5, -1.55, () => `T(x) = 1.5·(${f(T1.X())}, ${f(T1.Y())}) + 2·(${f(T2.X())}, ${f(T2.Y())}) = (${f(Ax[0]())}, ${f(Ax[1]())})`],
+  { fontSize: 16, fixed: true, visible: at(4), color: "#222" });
+board.create("text", [-3.5, -2.05, () => `det A = ${f(det())}`], { fontSize: 16, fixed: true, visible: at(5), color: () => (det() >= 0 ? "#222" : C.purple) });
+// orientation arc from T(e1) to T(e2)
+board.create("curve", [(t) => 0.6 * Math.cos(t), (t) => 0.6 * Math.sin(t),
+  () => Math.atan2(T1.Y(), T1.X()), () => Math.atan2(T1.Y(), T1.X()) + Math.atan2(det(), T1.X() * T2.X() + T1.Y() * T2.Y())],
+  { strokeColor: sgn, strokeWidth: 2, lastArrow: true, visible: at(5), fixed: true });
+
+onStep((n) => {
+  const cfg = n === 5 ? CFG2 : CFG1;
+  T1.setPosition(JXG.COORDS_BY_USER, cfg[0]); T2.setPosition(JXG.COORDS_BY_USER, cfg[1]);
+  T1.setAttribute({ fixed: n !== 6 }); T2.setAttribute({ fixed: n !== 6 });
+  T1.label.setAttribute({ offset: n === 5 ? [-62, 6] : [12, -16] }); T2.label.setAttribute({ offset: n === 5 ? [10, -14] : [-50, 6] });
+  if (n === 2) slider.setValue(1);
+});
+
+// ---- checks ----
+const rnd = () => Math.round((Math.random() * 10 - 5) * 100) / 100;
+selftest("A x = x1 col1 + x2 col2 (500 random matrices)", () =>
+  Array.from({ length: 500 }).every(() => { const [a, b, c, d, x, y] = [rnd(), rnd(), rnd(), rnd(), rnd(), rnd()];
+    return approx(a * x + b * y, x * a + y * b) && approx(c * x + d * y, x * c + y * d); }));
+selftest("A e1 = column 1 and A e2 = column 2", () => { const [a, b, c, d] = [rnd(), rnd(), rnd(), rnd()];
+  return a * 1 + b * 0 === a && c * 1 + d * 0 === c && a * 0 + b * 1 === b && c * 0 + d * 1 === d; });
+selftest("worked numbers step 4: T(x) = (1, 3.5), det = 3", () => { const s = STEP; setStep(4);
+  const ok = approx(Ax[0](), 1) && approx(Ax[1](), 3.5) && approx(det(), 3); setStep(s); return ok; });
+selftest("reflection config: T(x) = (2.5, 0), det = -1, A(Ax) = x", () => { const s = STEP; setStep(5);
+  const A = [[T1.X(), T2.X()], [T1.Y(), T2.Y()]]; const y = [Ax[0](), Ax[1]()];
+  const back = [A[0][0] * y[0] + A[0][1] * y[1], A[1][0] * y[0] + A[1][1] * y[1]];
+  const ok = approx(y[0], 2.5) && Math.abs(y[1]) < 1e-12 && approx(det(), -1) && approx(back[0], X1) && approx(back[1], X2); setStep(s); return ok; });
+selftest("image grid point (k,l) = k col1 + l col2 at t = 1 (config 1)", () => { const s = STEP; setStep(3);
+  const ok = Array.from({ length: 200 }).every(() => { const k = Math.round(rnd()), l = Math.round(rnd());
+    const m = mapT(1, k, l), e = img(k, l); return approx(m[0], k * 2 + l * -1) && approx(m[1], k * 1 + l * 1) && approx(m[0], e[0]) && approx(m[1], e[1]); });
+  setStep(s); return ok; });
+selftest("reflection config: columns are orthonormal", () => approx(0.6 * 0.8 + 0.8 * -0.6, 0) && approx(0.36 + 0.64, 1) && approx(0.64 + 0.36, 1));
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>

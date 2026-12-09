@@ -1,0 +1,284 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why (f\circ g)&#x27;(x) = f&#x27;(g(x))\,g&#x27;(x): two stretches in a row</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>Why $(f\circ g)'(x) = f'(g(x))\,g'(x)$: two stretches in a row</h1>
+<div id="question">A number $x$ goes through $g$, and then the result goes through $f$. <b>How much does a small interval around $x$ stretch in total?</b>
+Colours: the input interval of width <span class="orange">$h$</span> is orange, its image under $g$ is <span class="red">red</span> (stretch $g'$), and its image under $f$ is <span class="blue">blue</span> (stretch $f'$).</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step>Draw three number lines: $x$, then $g(x) = x^2$, then $f(g(x))$ with $f(y) = y + \tfrac14 y^2$. A number moves down from line to line. At $x = 1$: $g(1) = 1$ and $f(1) = 1.25$.</step>
+<step>Take a small interval of width <span class="orange">$h = 0.2$</span> on the first line, from $x = 1$ to $x = 1.2$. The arrow shows its direction: left to right.</step>
+<step>Apply $g$. The interval lands on $[1, 1.44]$. Its width is <span class="red">$\Delta g = 0.44$</span>. The line for $g$ is steep here, with slope $g'(1) = 2$. A small interval stretches by about the factor <span class="red">$g'(x) = 2$</span>: $2 \cdot 0.2 = 0.4$.</step>
+<step>Apply $f$ to the red interval. It lands on $[1.25, 1.958]$. Its width is <span class="blue">$\Delta f = 0.708$</span>. The slope of $f$ at $g(1) = 1$ is $f'(1) = 1.5$. So the red interval stretches by about <span class="blue">$f'(g(x)) = 1.5$</span>: $1.5 \cdot 0.44 = 0.66$.</step>
+<step>The two stretches multiply. The first factor is <span class="red">$\Delta g / h$</span>. The second factor is <span class="blue">$\Delta f / \Delta g$</span>. Their product is $\Delta f / h$:
+$$\frac{{\color{#1565c0}\Delta f}}{\color{#ef6c00}h} = \frac{\color{#1565c0}\Delta f}{\color{#c62828}\Delta g} \cdot \frac{\color{#c62828}\Delta g}{\color{#ef6c00}h}.$$
+Here: $1.610 \cdot 2.200 = 3.542$. This is near $f'(1) \cdot g'(1) = 1.5 \cdot 2 = 3$ but not equal. The interval is not small enough.</step>
+<step>Shrink to <span class="orange">$h = 0.05$</span>. Now $\Delta g / h = 2.05$ is closer to $2$. And $\Delta f / \Delta g = 1.526$ is closer to $1.5$. The product $3.128$ is closer to $3$.</step>
+<step><b>Second configuration: $g$ decreasing.</b> Take $g(x) = 3 - x^2$. At $x = 1$: $g = 2$ and $g'(1) = -2$. The interval from $1$ to $1.2$ lands on $[1.56, 2]$, but it runs <i>right to left</i>: the arrow flips. So $\Delta g = -0.44$ is <i>negative</i>. The slope of $f$ at $2$ is $f'(2) = 2 > 0$, so $f$ keeps the direction. Then $\Delta f = -0.832$, and <i>both</i> factors count, with sign: $\frac{\Delta f}{\Delta g}\cdot\frac{\Delta g}{h} = 1.89 \cdot (-2.2) = -4.16 \approx f'(2)\,g'(1) = 2 \cdot (-2) = -4.$</step>
+<step payoff><b>Payoff.</b> Let $h \to 0$. Each factor tends to a derivative:
+$$\boxed{(f\circ g)'(x) = f'\big(g(x)\big)\; g'(x)}$$
+A negative $g'$ flips the interval. $f'$ is evaluated at the <i>image</i> $g(x)$, not at $x$. Check at $x = 1$: $(x^2 + \tfrac14 x^4)' = 2x + x^3 = 3$. ✓ <b>Drag the point on the bottom bar</b> to change $h$.</step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const board = JXG.JSXGraph.initBoard("board", { boundingbox: [-1.8, 5.5, 7.45, -1.7], axis: false, grid: false, keepAspectRatio: true,
+  showCopyright: false, showNavigation: false });
+const SEG = board.create("segment", [[2.8, -1.2], [5.8, -1.2]], { strokeColor: "#999", strokeWidth: 3, fixed: true, highlight: false, visible: at(8) });
+const S = board.create("glider", [4.3, -1.2, SEG], { name: "", size: 6, color: C.orange, visible: at(8), label: { visible: false } });
+const X0 = 1;
+const cfg = () => (STEP === 7 ? 2 : 1);
+const g = (x) => (cfg() === 1 ? x * x : 3 - x * x);
+const f = (y) => y + (y * y) / 4;
+const H = () => (STEP === 8 ? (S.X() - 2.3) / 10 : STEP === 6 ? 0.05 : 0.2);
+const p0 = () => X0, p1 = () => X0 + H();
+const q0 = () => g(X0), q1 = () => g(X0 + H());
+const r0 = () => f(q0()), r1 = () => f(q1());
+const gp = () => (cfg() === 1 ? 2 * X0 : -2 * X0), fp = (y) => 1 + y / 2;
+const Y = [4.4, 2.7, 1.0];
+
+const seg = (p, q, col, w, vis, extra) => board.create("segment", [p, q], { strokeColor: col, strokeWidth: w, fixed: true, highlight: false, visible: vis, ...extra });
+const label = (x, y, txt, col, vis, ax) => board.create("text", [x, y, txt], { color: col, fontSize: 16, fixed: true, visible: vis,
+  anchorX: ax || "middle", anchorY: "middle" });
+const f3 = (v) => v.toFixed(3);
+
+Y.forEach((y) => {
+  seg([0, y], [5.3, y], "#555", 2, at(1));
+  for (let k = 0; k <= 5; k++) {
+    seg([k, y - 0.08], [k, y + 0.08], "#555", 1, at(1));
+    label(k, y - 0.32, String(k), "#777", at(1));
+  }
+});
+label(-0.2, Y[0], "x", "#222", at(1), "right");
+label(-0.2, Y[1], "g(x)", "#222", at(1), "right");
+label(-0.2, Y[2], "f(g(x))", "#222", at(1), "right");
+label(5.5, Y[1], () => (cfg() === 1 ? "g(x) = x²" : "g(x) = 3 − x²"), C.red, at(1), "left");
+label(5.5, Y[2], "f(y) = y + y²/4", C.blue, at(1), "left");
+label(5.5, Y[0], "", "#222", at(1), "left");
+
+const arrow = (a, b, y, col, vis) => seg([a, y + 0.22], [b, y + 0.22], col, 5, vis, { lastArrow: { type: 2, size: 5 } });
+arrow(p0, p1, Y[0], C.orange, at(2));
+arrow(q0, q1, Y[1], C.red, at(3));
+arrow(r0, r1, Y[2], C.blue, at(4));
+const link = (a, ya, b, yb, col, vis) => seg([a, ya], [b, yb], col, 1.5, vis, { dash: 2 });
+link(p0, Y[0], q0, Y[1], C.red, at(3)); link(p1, Y[0], q1, Y[1], C.red, at(3));
+link(q0, Y[1], r0, Y[2], C.blue, at(4)); link(q1, Y[1], r1, Y[2], C.blue, at(4));
+label(() => Math.max(p0(), p1()) + 0.2, Y[0] + 0.22, () => `h = ${f3(H())}`, C.orange, at(2), "left");
+label(() => Math.max(q0(), q1()) + 0.2, Y[1] + 0.22, () => `Δg = ${f3(q1() - q0())}`, C.red, at(3), "left");
+label(() => Math.max(r0(), r1()) + 0.2, Y[2] + 0.22, () => `Δf = ${f3(r1() - r0())}`, C.blue, at(4), "left");
+
+const dg = () => q1() - q0(), df = () => r1() - r0();
+label(-1.6, 0.0, () => `Δg / h = ${f3(dg() / H())}      g′(x) = ${gp()}`, C.red, at(3), "left");
+label(-1.6, -0.5, () => `Δf / Δg = ${f3(df() / dg())}      f′(g(x)) = ${fp(q0()).toFixed(1)}`, C.blue, at(4), "left");
+label(-1.6, -1.0, () => `Δf / h = ${f3(df() / H())}      f′(g) · g′ = ${(fp(q0()) * gp()).toFixed(1)}`, "#222", at(5), "left");
+label(5.9, -1.2, "← drag h", C.orange, at(8), "left");
+
+// ---- checks ----
+const rnd = (a, b) => a + Math.random() * (b - a);
+const N = 500;
+const many = (fn) => Array.from({ length: N }).every(fn);
+selftest("chain identity: (Df/Dg)(Dg/h) = Df/h (500 random smooth pairs)", () => many(() => { const [a, b, x, h] = [rnd(0.5, 2), rnd(0.5, 2), rnd(-1, 1), rnd(1e-3, 0.3)];
+  const gg = (t) => Math.sin(a * t) + t, ff = (y) => Math.exp(b * y) - y, d1 = gg(x + h) - gg(x), d2 = ff(gg(x + h)) - ff(gg(x));
+  return d1 === 0 || approx((d2 / d1) * (d1 / h), d2 / h, 1e-9); }));
+selftest("difference quotient -> f'(g(x)) g'(x) as h -> 0 (500 random)", () => many(() => { const [a, b, x] = [rnd(0.5, 2), rnd(0.5, 2), rnd(-1, 1)];
+  const gg = (t) => Math.sin(a * t) + t, ff = (y) => Math.exp(b * y) - y, h = 1e-6;
+  const q = (ff(gg(x + h)) - ff(gg(x))) / h, ex = (b * Math.exp(b * gg(x)) - 1) * (a * Math.cos(a * x) + 1);
+  return Math.abs(q - ex) < 1e-3 * (1 + Math.abs(ex)); }));
+selftest("worked numbers, config 1: 1.25, 0.44, 0.708, 3.542, 3.128, 1.610, 2.2", () => {
+  const gg = (x) => x * x, F = (y) => y + y * y / 4, fp2 = (y) => 1 + y / 2;
+  const dgl = gg(1.2) - 1, dfl = F(gg(1.2)) - F(1), dg5 = gg(1.05) - 1, df5 = F(gg(1.05)) - F(1);
+  return approx(F(1), 1.25) && approx(dgl, 0.44) && approx(F(1.44), 1.9584, 1e-9) && Math.abs(dfl - 0.708) < 1e-3 && approx(fp2(1), 1.5)
+    && Math.abs(dfl / dgl - 1.610) < 1e-3 && Math.abs(dgl / 0.2 - 2.2) < 1e-9 && Math.abs(dfl / 0.2 - 3.542) < 1e-3
+    && Math.abs(dg5 / 0.05 - 2.05) < 1e-9 && Math.abs(df5 / dg5 - 1.526) < 1e-3 && Math.abs(df5 / 0.05 - 3.128) < 1e-3; });
+selftest("second configuration, g = 3 - x^2: g(1)=2, g'(1)=-2, Dg=-0.44, Df=-0.832, quotients -4.16 and 1.89", () => {
+  const gg = (x) => 3 - x * x, F = (y) => y + y * y / 4, d1 = gg(1.2) - gg(1), d2 = F(gg(1.2)) - F(gg(1));
+  return approx(gg(1), 2) && approx(d1, -0.44) && Math.abs(d2 + 0.8316) < 1e-4 && Math.abs(d2 / d1 - 1.89) < 1e-2 && Math.abs(d2 / 0.2 + 4.158) < 1e-2 && approx(1 + 2 / 2, 2); });
+selftest("composite (x^2 + x^4/4)' = 2x + x^3 = 3 at x = 1 equals f'(1) g'(1) = 1.5 * 2", () => approx(2 + 1, 1.5 * 2));
+selftest("step 7 flips: image of the interval runs right to left", () => { const s = STEP; setStep(7); const ok = q1() < q0() && r1() < r0() && approx(gp(), -2); setStep(s); return ok; });
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>

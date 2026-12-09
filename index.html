@@ -7,7 +7,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Drill">
-<meta name="theme-color" content="#14161a">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0e12" media="(prefers-color-scheme: dark)">
 <title>Drill</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.19.0/katex.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.19.0/katex.min.js"></script>
@@ -2654,14 +2655,73 @@ const CONCEPTS = [
 const CONCEPT_OF = {};
 for (const c of CONCEPTS) for (const t of c.types) CONCEPT_OF[t] = c.id;
 
+// Visual proofs (proofs/<slug>.html, built by scripts/build_proofs.sh): concept id → [slug, label].
+const CONCEPT_PROOFS = {
+  'dot-orthogonality': [['dot-product-cosine', 'Dot product as a projection']],
+  'norm-distance': [['cauchy-schwarz-triangle', 'Cauchy–Schwarz and the triangle inequality']],
+  'plane-point-normal': [['distance-point-plane', 'Distance to a line or plane']],
+  'echelon-solutions': [['solution-counts', 'How many solutions: rank of A vs [A|b]']],
+  'linear-independence': [['dependence-volume', 'Dependent means flat']],
+  'basis-dimension': [['dependence-volume', 'Dependent means flat']],
+  'matrix-of-map': [['matrix-columns', 'Columns are the images of e₁, e₂']],
+  'coordinates-basis': [['change-of-basis', 'Matrix of T in a basis: P⁻¹AP']],
+  'rank-nullity': [['kernel-image', 'Kernel and image']],
+  'det-2x2-rules': [['det-signed-area', 'det = signed area'], ['det-row-operations', 'Row operations and det']],
+  'matrix-inverse': [['cramer-rule', 'Cramer’s rule with areas']],
+  'eigenvalues-eigenvectors': [['eigenvectors', 'Directions that only stretch']],
+  'log-definition-laws': [['log-area', 'ln(ab) = ln a + ln b by area']],
+  'inverse-function': [['inverse-reflection', 'Reflect in y = x']],
+  'inverse-derivative': [['inverse-reflection', 'Reflect in y = x']],
+  'injective-surjective': [['injective-domain', 'Injective on which domain?']],
+  'hyperbolic-identities': [['hyperbolic-area', 't is twice a hyperbolic area']],
+  'standard-limits': [['sinx-over-x', 'sin x / x → 1 by squeeze']],
+  'chain-rule': [['chain-rule', 'Two stretches in a row']],
+  'product-rule': [['product-rule', 'An area that grows']],
+  'parametric-derivative': [['parametric-slope', 'Slope from the velocity vector']],
+  'mean-value-theorem': [['mean-value-theorem', 'Tangent parallel to the chord']],
+  'ftc': [['ftc', 'The area function and its new strip']],
+  'integration-substitution': [['substitution', 'Strips that stretch']],
+  'complete-the-square': [['completing-the-square', 'Complete the literal square']],
+  'integration-by-parts': [['integration-by-parts', 'Two areas fill an L-shape']],
+  'ratio-test-radius': [['radius-of-convergence', 'Inside |x| < R, outside |x| > R']],
+  'exact-trig': [['exact-values-triangles', 'Cut a square and a triangle']],
+  'compound-angles': [['compound-angle', 'Two triangles in a rectangle'], ['double-angle', 'Isosceles triangle in the circle']],
+  'linear-sum': [['sum-staircase', 'Two staircases make a rectangle']],
+  'counting-integers': [['sum-staircase', 'Counting terms']],
+  'geometric-sum': [['geometric-series', 'Geometric series']],
+  'geometric-series': [['geometric-series', 'Geometric series']],
+  'interval-set-ops': [['interval-unions', 'Which endpoints are reached']],
+  'infinite-unions': [['interval-unions', 'Which endpoints are reached']],
+  'modulus-interval': [['triangle-inequality-reals', 'Triangle inequality on the line']],
+  'max-min-sup-inf': [['sup-epsilon', 'sup S − ε is always beaten']],
+  'alternating-set': [['sup-epsilon', 'sup S − ε is always beaten']],
+  'find-N': [['eps-n-convergence', 'The ε-band and n₀']],
+  'sequence-convergence': [['eps-n-convergence', 'The ε-band and n₀'], ['divergence-to-infinity', 'Divergence to +∞']],
+  'sandwich-bounded-null': [['sandwich', 'The band traps sₙ']],
+  'monotone-sequences': [['monotone-convergence', 'Monotone and bounded converges']],
+  'subsequences-limit-points': [['subsequences-limit-points', 'Limit points and halving']],
+  'term-test': [['term-test', 'Term test, and what it does not say']],
+  'p-series-comparison': [['p-series', 'p-series'], ['harmonic-diverges', 'Σ1/k diverges, Σ1/k² converges'], ['comparison-test', 'Comparison test']],
+  'absolute-conditional': [['alternating-series', 'Alternating series'], ['comparison-test', 'Absolute convergence']],
+};
+
 const stripTeX = s => s.replace(/\$\$[\s\S]*?\$\$|\$[^$]*\$/g, ' ');
 const wordCount = s => s.split(/\s+/).filter(Boolean).length;
 </script>
 
 <style>
-  :root { --bg: #14161a; --panel: #1d2026; --ink: #e8e8ea; --muted: #8a8f98; --accent: #6ea8fe; --good: #4cc38a; --bad: #f2555a; }
+  /* A White Whale colour way (awhitewhale.com): ink, grey and one accent; light or dark follows the system.
+     good/bad keep their meaning in the site's own green and red. */
+  :root { color-scheme: light dark;
+    --bg: #ffffff; --panel: #f1f1f6; --key: #e6e6ef; --field: #fafafc; --line: #c9c9d6; --base: #b4b4c6; --bar: #f6f6fa;
+    --ink: #111118; --strong: #0b0b10; --muted: #55556a; --accent: #1d3fa8; --on-accent: #ffffff;
+    --good: #1f7a5c; --bad: #c22d45; --bad-bg: #f8d7dc; --warm: #fbf1dc; }
+  @media (prefers-color-scheme: dark) { :root {
+    --bg: #0e0e12; --panel: #1c1c26; --key: #22222d; --field: #1a1a23; --line: #30303f; --base: #4a4a5e; --bar: #0b0b0f;
+    --ink: #dcdce6; --strong: #f0f0f6; --muted: #8e8ea2; --accent: #8fa6ff; --on-accent: #0e0e12;
+    --good: #3fae88; --bad: #ff7a8a; --bad-bg: #3a1a22; --warm: #2a2418; } }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.4 -apple-system, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-text-size-adjust: 100%; }
   body { padding: env(safe-area-inset-top) 12px 0; min-height: 100dvh; }
   button { font: inherit; color: inherit; border: 0; border-radius: 10px; background: var(--panel); padding: 12px 16px; cursor: pointer; touch-action: manipulation; }
   .screen { display: none; max-width: 640px; margin: 0 auto; padding-bottom: 80px; }
@@ -2674,32 +2734,32 @@ const wordCount = s => s.split(/\s+/).filter(Boolean).length;
   .f { font-family: "Times New Roman", serif; font-size: 1.15em; white-space: nowrap; }
   .focus { text-align: center; margin: 28px 0 20px; }
   .focusName { font-size: 30px; font-weight: 700; margin: 6px 0; }
-  #everythingElse > summary { cursor: pointer; color: var(--muted, #8a8f98); margin: 18px 0 8px; }
-  #scratch { width: 100%; box-sizing: border-box; margin: 8px 0; padding: 10px; font: 14px/1.45 ui-monospace, Menlo, monospace; color: var(--ink); background: #0f1114; border: 1px dashed #2c313a; border-radius: 10px; resize: vertical; }
-  #answer, #tryAnswer { width: 100%; font-size: 24px; padding: 12px; border-radius: 10px; border: 2px solid #2c313a; background: #0f1114; color: var(--ink); text-align: center; outline: none; }
+  #everythingElse > summary { cursor: pointer; color: var(--muted); margin: 18px 0 8px; }
+  #scratch { width: 100%; box-sizing: border-box; margin: 8px 0; padding: 10px; font: 14px/1.45 ui-monospace, Menlo, monospace; color: var(--ink); background: var(--field); border: 1px dashed var(--line); border-radius: 10px; resize: vertical; }
+  #answer, #tryAnswer { width: 100%; font-size: 24px; padding: 12px; border-radius: 10px; border: 2px solid var(--line); background: var(--field); color: var(--ink); text-align: center; outline: none; }
   #answer:focus, #tryAnswer:focus { border-color: var(--accent); }
   .bools { display: none; gap: 12px; }
   .bools button { flex: 1; font-size: 24px; padding: 28px 0; }
   .row { display: flex; gap: 8px; margin-top: 10px; }
   #prev { color: var(--muted); font-size: 14px; min-height: 22px; margin-top: 8px; text-align: center; }
-  #keys { position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: #0b0c0f; border-top: 1px solid #23262d; }
-  #keys button { flex: 1 0 calc(14% - 6px); min-width: 40px; padding: 10px 8px; font-size: 18px; background: #262a32; }
-  .flash-bad { animation: bad .35s; } @keyframes bad { 50% { background: #4a1d20; } }
+  #keys { position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: var(--bar); border-top: 1px solid var(--line); }
+  #keys button { flex: 1 0 calc(14% - 6px); min-width: 40px; padding: 10px 8px; font-size: 18px; background: var(--key); }
+  .flash-bad { animation: bad .35s; } @keyframes bad { 50% { background: var(--bad-bg); } }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  td, th { padding: 6px 4px; text-align: left; border-bottom: 1px solid #23262d; } th { color: var(--muted); font-weight: 500; font-size: 13px; }
+  td, th { padding: 6px 4px; text-align: left; border-bottom: 1px solid var(--line); } th { color: var(--muted); font-weight: 500; font-size: 13px; }
   td.n { text-align: right; }
   .score { font-size: 56px; font-weight: 700; text-align: center; margin: 8px 0; }
-  .weak { background: #2a2112; border-radius: 10px; padding: 10px 12px; margin: 12px 0; }
+  .weak { background: var(--warm); border-radius: 10px; padding: 10px 12px; margin: 12px 0; }
   .muted { color: var(--muted); font-size: 14px; }
-  .start { width: 100%; font-size: 22px; padding: 18px; background: var(--accent); color: #0b0c0f; font-weight: 600; margin: 16px 0; }
-  .miss { padding: 6px 0; border-bottom: 1px solid #23262d; font-size: 15px; }
+  .start { width: 100%; font-size: 22px; padding: 18px; background: var(--accent); color: var(--on-accent); font-weight: 600; margin: 16px 0; }
+  .miss { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
   h2 { font-size: 16px; color: var(--muted); font-weight: 500; margin: 20px 0 6px; }
   .center { text-align: center; }
   .bar.sub { padding: 0 2px; min-height: 22px; }
   .combo { display: inline-block; font-weight: 600; color: var(--accent); }
   .pulse { animation: pulse .25s; } @keyframes pulse { 50% { transform: scale(1.3); } }
   .up { color: var(--good); } .down { color: var(--bad); }
-  .gold, .prompt.golden { background: #2a2112; border-radius: 10px; }
+  .gold, .prompt.golden { background: var(--warm); border-radius: 10px; }
   .gold { padding: 0 6px; color: var(--ink); }
   button:disabled { opacity: .45; }
   details.cat { background: var(--panel); border-radius: 10px; margin: 8px 0; padding: 2px 10px; }
@@ -2714,21 +2774,23 @@ const wordCount = s => s.split(/\s+/).filter(Boolean).length;
   .stk code { font-family: ui-monospace, Menlo, monospace; font-size: 14px; white-space: nowrap; }
   .stk th { padding-top: 12px; } .stk .katex { white-space: nowrap; }
   .drills { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-bottom: 8px; }
-  .drills button { text-align: left; padding: 10px 12px; background: #262a32; }
-  .prog { display: inline-block; width: 60px; height: 6px; background: #2c313a; border-radius: 3px; overflow: hidden; vertical-align: middle; }
+  .drills button { text-align: left; padding: 10px 12px; background: var(--key); }
+  .prog { display: inline-block; width: 60px; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; vertical-align: middle; }
   .prog i { display: block; height: 100%; background: var(--accent); }
   .tabs { display: flex; gap: 6px; margin: 10px 0; }
   .tabs button { flex: 1; min-width: 0; padding: 10px 4px; font-size: 15px; }
-  .tabs button.on { background: var(--accent); color: #0b0c0f; font-weight: 600; }
+  .tabs button.on { background: var(--accent); color: var(--on-accent); font-weight: 600; }
   .lens { padding: 8px 2px; line-height: 1.7; overflow-x: auto; }
   .links { display: flex; flex-wrap: wrap; gap: 8px; }
-  .links button { background: #262a32; padding: 8px 12px; font-size: 15px; }
+  .links button { background: var(--key); padding: 8px 12px; font-size: 15px; }
   .trykeys { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .trykeys button { flex: 1 0 calc(14% - 6px); min-width: 40px; padding: 10px 8px; font-size: 18px; background: #262a32; }
+  .trykeys button { flex: 1 0 calc(14% - 6px); min-width: 40px; padding: 10px 8px; font-size: 18px; background: var(--key); }
   #tryMsg { min-height: 26px; margin-top: 8px; }
   #learn .bar { flex-direction: column; align-items: flex-start; gap: 2px; } #learn ol.lens { padding-left: 22px; } #learn ol.lens li { margin: 4px 0; }
   #concept .row { margin-top: 18px; } #concept .row button { flex: 1; padding: 12px 8px; font-size: 15px; }
-  svg .pt { fill: var(--accent); } svg .ln { stroke: var(--accent); stroke-width: 2; fill: none; } svg .base { stroke: #2c313a; }
+  a.proof { display: inline-block; color: var(--accent); text-decoration: none; background: var(--key); border-radius: 10px; padding: 8px 12px; font-size: 15px; }
+  #cProofs { margin-top: 12px; }
+  svg .pt { fill: var(--accent); } svg .ln { stroke: var(--accent); stroke-width: 2; fill: none; } svg .base { stroke: var(--line); }
 </style>
 </head>
 <body>
@@ -2738,6 +2800,7 @@ const wordCount = s => s.split(/\s+/).filter(Boolean).length;
   <details id="everythingElse"><summary>Everything else</summary>
     <div id="homeHead"></div>
     <button class="start" onclick="startRound()">Start main round</button>
+    <a class="proof" href="proofs/index.html">Visual proofs</a>
     <div id="homeStats"></div>
   </details>
 </div>
@@ -2769,6 +2832,7 @@ const wordCount = s => s.split(/\s+/).filter(Boolean).length;
   <div class="muted" id="cMeta"></div>
   <div class="tabs" id="cTabs"><button data-tab="picture" onclick="conceptTab('picture')">Picture</button><button data-tab="algebra" onclick="conceptTab('algebra')">Algebra</button><button data-tab="origin" onclick="conceptTab('origin')">Origin</button><button data-tab="try" onclick="conceptTab('try')">Try</button></div>
   <div id="cBody"></div>
+  <div class="links" id="cProofs"></div>
   <div class="row"><button id="askBtn" onclick="askClaude()">Ask Claude about this</button><button onclick="closeConcept()">Back to drilling</button></div>
 </div>
 <!-- Learn first: one page per test question shape, read before the drill -->
@@ -4509,7 +4573,13 @@ const EQUIV_SEEDS = [
 
 <!-- ============================ PICTURES ============================ -->
 <script>
-const PC = { ink: '#e8e8ea', muted: '#8a8f98', acc: '#6ea8fe', good: '#4cc38a', bad: '#f2555a', base: '#3a404b', key: '#262a32' };
+// Plot colours, read live from the CSS tokens so pictures follow the light/dark theme.
+const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const PC = {
+  get ink() { return cssVar('--ink'); }, get muted() { return cssVar('--muted'); }, get acc() { return cssVar('--accent'); },
+  get good() { return cssVar('--good'); }, get bad() { return cssVar('--bad'); }, get base() { return cssVar('--base'); },
+  get key() { return cssVar('--key'); }, get panel() { return cssVar('--panel'); }, get onAcc() { return cssVar('--on-accent'); },
+};
 let picUid = 0;
 function svgEl(parent, tag, attrs = {}, text) {
   const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -4628,7 +4698,7 @@ const PICTURES = {
     for (const iv of ivs) {
       svgLine(svg, [X(iv.lo), Y], [X(iv.hi), Y], { stroke: PC.acc, w: 5 });
       for (const [v, closed, end] of [[iv.lo, iv.lc, 6], [iv.hi, iv.hc, 314]]) {
-        if (isFinite(v)) svgEl(svg, 'circle', { cx: X(v), cy: Y, r: 6, fill: closed ? PC.acc : '#1d2026', stroke: PC.acc, 'stroke-width': 2.5 });
+        if (isFinite(v)) svgEl(svg, 'circle', { cx: X(v), cy: Y, r: 6, fill: closed ? PC.acc : PC.panel, stroke: PC.acc, 'stroke-width': 2.5 });
         else svgArrow(svg, [X(v), Y], [end, Y], PC.acc);
       }
     }
@@ -4667,7 +4737,7 @@ const PICTURES = {
       curve.setAttribute('d', graphPath(x => f.evaluate({ x, k }), X, Y, [x0, x1]));
       svgDot(g, [K(k), 196], PC.acc, 10);
       svgText(g, [234, 201], `${p.label || 'k'} = ${fmt1(k)}`);
-      svgText(g, [28, 28], `y = ${p.expr.replace(/\*/g, '·')}`, { fill: PC.muted, stroke: '#1d2026', 'stroke-width': 4, 'paint-order': 'stroke' });
+      svgText(g, [28, 28], `y = ${p.expr.replace(/\*/g, '·')}`, { fill: PC.muted, stroke: PC.panel, 'stroke-width': 4, 'paint-order': 'stroke' });
       if (p.level) graphLevel(g, math.evaluate(p.level, { k }), Y);
     };
     draw();
@@ -4941,11 +5011,11 @@ function argandDraw(g, pts, scr) {
 const ndView = (lines, k) => ({ shown: lines.slice(0, k), cited: k > 0 ? lines[k - 1].deps || [] : [] });
 function ndRows(lines, k) {
   const { shown, cited } = ndView(lines, k), box = document.createElement('div');
-  box.style.cssText = `padding:4px 8px;height:152px;overflow:hidden;background:#1d2026;border-radius:10px 10px 0 0;color:${PC.ink};font-size:13px;line-height:1.4`;
+  box.style.cssText = `padding:4px 8px;height:152px;overflow:hidden;background:${PC.panel};border-radius:10px 10px 0 0;color:${PC.ink};font-size:13px;line-height:1.4`;
   shown.forEach((l, i) => {
     const row = Object.assign(document.createElement('div'), { className: 'nd-row' });
     row.style.cssText = `display:flex;gap:8px;align-items:center;padding:0 6px;border-radius:6px;min-height:22px;`
-      + (cited.includes(l.n) ? `background:rgba(110,168,254,.28);` : '') + (i === k - 1 ? `outline:1px solid ${PC.acc};` : '');
+      + (cited.includes(l.n) ? `background:color-mix(in srgb, ${PC.acc} 28%, transparent);` : '') + (i === k - 1 ? `outline:1px solid ${PC.acc};` : '');
     const rule = [l.rule, (l.deps || []).join(', ')].filter(Boolean).join(' ');
     row.innerHTML = `<span style="color:${PC.muted};width:18px">${l.n}</span><span style="flex:1">${katex.renderToString(l.formula, { throwOnError: false })}</span><span style="color:${PC.muted}">${rule}</span>`;
     box.append(row);
@@ -5009,7 +5079,7 @@ function treeNode(g, node, [x0, x1], ctx) {
   });
   const bw = 16 + 8 * node[0].length;
   svgEl(g, 'rect', { x: at[0] - bw / 2, y: at[1] - 13, width: bw, height: 26, rx: 7, fill: ctx.lit ? PC.acc : PC.key, stroke: PC.acc });
-  svgText(g, [at[0], at[1] + 5], node[0], { 'text-anchor': 'middle', fill: ctx.lit ? '#0b0c0f' : PC.ink });
+  svgText(g, [at[0], at[1] + 5], node[0], { 'text-anchor': 'middle', fill: ctx.lit ? PC.onAcc : PC.ink });
   ctx.boxes.push({ node, at });
 }
 // Dashed line y = L across the plot (plot sits at 20, 10 inside the picture), labelled at the right
@@ -5017,7 +5087,7 @@ function graphLevel(g, L, Y) {
   const y = 10 + Y(L);
   if (y < 10 || y > 170) return;
   svgEl(g, 'line', { x1: 20, y1: y, x2: 300, y2: y, stroke: PC.good, 'stroke-width': 1.5, 'stroke-dasharray': '5 4' });
-  svgText(g, [296, y - 6], `y = ${fmt1(L)}`, { fill: PC.good, 'text-anchor': 'end', stroke: '#1d2026', 'stroke-width': 4, 'paint-order': 'stroke' });
+  svgText(g, [296, y - 6], `y = ${fmt1(L)}`, { fill: PC.good, 'text-anchor': 'end', stroke: PC.panel, 'stroke-width': 4, 'paint-order': 'stroke' });
 }
 function graphPath(fx, X, Y, [x0, x1]) {
   let d = '', pen = false;
@@ -5033,7 +5103,7 @@ function graphPath(fx, X, Y, [x0, x1]) {
 function renderPicture(container, pic) {
   const svg = svgEl(null, 'svg', { viewBox: '0 0 320 220', role: 'img', 'aria-label': pic.alt || pic.caption || '' });
   Object.assign(svg.style, { display: 'block', width: '100%', maxWidth: '100%', touchAction: 'none', userSelect: 'none', webkitUserSelect: 'none',
-    background: '#1d2026', borderRadius: '10px', fontFamily: '-apple-system, system-ui, sans-serif' });
+    background: PC.panel, borderRadius: '10px', fontFamily: '-apple-system, system-ui, sans-serif' });
   const top = document.createElement('div');
   PICTURES[pic.template](svg, pic.params || {}, top);
   container.append(top, svg);
@@ -5986,6 +6056,8 @@ function openConcept(id, context = {}) {
   markSeen(id);
   $('askBtn').textContent = 'Ask Claude about this';
   $('cName').textContent = c.name;
+  $('cProofs').innerHTML = (CONCEPT_PROOFS[c.id] || []).map(([slug, label]) =>
+    `<a class="proof" href="proofs/${slug}.html" target="_blank">Visual proof: ${esc(label)}</a>`).join('');
   $('cMeta').textContent = `${CONFIG.categories[c.cat].label} · week ${c.week} · ${c.types.length} drill type${c.types.length === 1 ? '' : 's'}`;
   showScreen('concept');
   conceptTab('picture');
@@ -6105,13 +6177,13 @@ function installMeta() {
   const c = document.createElement('canvas');
   c.width = c.height = 512;
   const g = c.getContext('2d');
-  g.fillStyle = '#14161a'; g.fillRect(0, 0, 512, 512);
-  g.fillStyle = '#6ea8fe'; g.font = 'bold 300px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#0e0e12'; g.fillRect(0, 0, 512, 512);
+  g.fillStyle = '#8fa6ff'; g.font = 'bold 300px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText('∑', 256, 270);
   const icon = c.toDataURL('image/png'), link = (rel, href) => Object.assign(document.head.appendChild(document.createElement('link')), { rel, href });
   link('apple-touch-icon', icon);
   link('icon', icon);
-  const manifest = { name: 'Drill', short_name: 'Drill', display: 'standalone', background_color: '#14161a', theme_color: '#14161a',
+  const manifest = { name: 'Drill', short_name: 'Drill', display: 'standalone', background_color: '#0e0e12', theme_color: '#0e0e12',
     start_url: location.href.split('#')[0], scope: location.href.replace(/[^/]*$/, ''), icons: [{ src: icon, sizes: '512x512', type: 'image/png' }] };
   link('manifest', 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest)));
 }
@@ -6186,6 +6258,7 @@ function copyTests() {
 // ---- Learn first: data points at real drills and concepts, every formula renders, the walk ends on Start drill ----
 function learnTests() {
   const f = [], tex = s => s.split('$').filter((_, i) => i % 2);
+  for (const id of Object.keys(CONCEPT_PROOFS)) if (!CONCEPTS.some(c => c.id === id)) f.push(`CONCEPT_PROOFS: unknown concept ${id}`);
   for (const [id, pages] of Object.entries(LEARN)) {
     if (!DRILL_BY_ID[id]) f.push(`LEARN ${id}: no such drill`);
     pages.forEach((p, i) => {

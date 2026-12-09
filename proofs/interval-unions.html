@@ -1,0 +1,373 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Infinite unions and intersections of intervals: which endpoints are reached?</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>Infinite unions and intersections of intervals: which endpoints are reached?</h1>
+<div id="question">Take one interval $A_n$ for every $n \in \mathbb N = \{1, 2, 3, \dots\}$. Then form the union $\bigcup_n A_n$ and the intersection $\bigcap_n A_n$.
+<b>Which endpoints does the answer contain, and why?</b>
+Colours: <span class="blue">blue</span> = the sets $A_n$; <span class="orange">orange</span> = the answer; <span class="red">red</span> = the point we test; <span class="green">✓</span> = in the set; <span class="red">✗</span> = not in the set.</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step>Draw $A_n = [1/n,\ 1]$ as a stack of bars, one row per $n$. A <b>filled</b> dot means the endpoint belongs to the set. A <b>hollow</b> dot means it does not. The left ends $1, \tfrac12, \tfrac13, \dots$ slide towards $0$ and never stop.</step>
+<step>The union keeps every $x$ that lies in <i>at least one</i> row. Test the <span class="red">red line $x = 0$</span>: every row misses it, because $1/n > 0$. So $0 \notin \bigcup A_n$.
+Test any $x \in (0, 1]$: pick $n > 1/x$. Then $1/n < x \le 1$, so $x \in A_n$.
+$$\bigcup_{n \in \mathbb N} \left[\tfrac1n, 1\right] = (0, 1].$$
+The point $0$ is never reached: round bracket. The point $1$ is reached: square bracket.</step>
+<step>Now $A_n = (-\tfrac1n, \tfrac1n)$. The intersection keeps every $x$ that lies in <i>all</i> rows. Test <span class="red">$x = 0$</span>: it is inside every bar. Test $x \ne 0$: pick $n > 1/|x|$. Then $|x| > 1/n$, so $x \notin A_n$.
+$$\bigcap_{n \in \mathbb N} \left(-\tfrac1n, \tfrac1n\right) = \{0\}.$$
+The closed version $[-\tfrac1n, \tfrac1n]$ gives the same answer here.</step>
+<step>Now $A_n = (0, \tfrac1n)$. The left end $0$ is <b>open</b>, so the hollow dot at <span class="red">$x = 0$</span> excludes it from every row. For $x > 0$, the row $A_n$ drops $x$ as soon as $\tfrac1n \le x$.
+$$\bigcap_{n \in \mathbb N} \left(0, \tfrac1n\right) = \emptyset.$$
+Nothing survives: not $0$, and not any $x > 0$.</step>
+<step><b>Second configuration: open → closed.</b> Change only the left bracket: $A_n = [0, \tfrac1n]$. The dot at <span class="red">$x = 0$</span> is now filled in every row, so $0$ survives. Any $x > 0$ still drops out.
+$$\bigcap_{n \in \mathbb N} \left[0, \tfrac1n\right] = \{0\}\quad\text{but}\quad \bigcap_{n \in \mathbb N} \left(0, \tfrac1n\right) = \emptyset.$$
+One bracket changes the answer from $\emptyset$ to $\{0\}$.</step>
+<step><b>Second configuration: closed → open on the right.</b> Take $A_n = [\tfrac1n, 1)$. Now test <span class="red">$x = 1$</span>: every dot at $1$ is hollow, so no row contains it. ($A_1 = [1, 1)$ is empty.)
+$$\bigcup_{n \in \mathbb N} \left[\tfrac1n, 1\right) = (0, 1)\quad\text{but}\quad \bigcup_{n \in \mathbb N} \left[\tfrac1n, 1\right] = (0, 1].$$
+The right end is reached only if some single row contains it.</step>
+<step>Bracket notation on a number line. Let <span class="blue">$A = (-\infty, 0]$</span> and <span class="teal">$B = [0, \infty)$</span>. Then $x \in A \cap B$ means $x \le 0$ and $x \ge 0$. So $x = 0$.
+$$(-\infty, 0] \cap [0, \infty) = \{0\}.$$
+With one end open, $(-\infty, 0) \cap [0, \infty) = \emptyset$. Square bracket: the endpoint is in. Round bracket: it is out. $\pm\infty$ always get a round bracket.</step>
+<step payoff><b>Payoff.</b> $x \in \bigcup A_n$ means $x \in A_n$ for <i>some</i> $n$. $x \in \bigcap A_n$ means $x \in A_n$ for <i>all</i> $n$. An endpoint of the answer is closed only if some row (union) or every row (intersection) contains it.
+$$\bigcup \left[\tfrac1n, 1\right] = (0,1]$$ $$\bigcap \left(-\tfrac1n, \tfrac1n\right) = \{0\}\qquad \bigcap \left(0, \tfrac1n\right) = \emptyset$$
+<b>Tick the boxes</b> to close or open the ends of $\langle \tfrac1n, 1\rangle$. Watch which end of the union changes.</step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const board = JXG.JSXGraph.initBoard("board", { boundingbox: [-1.5, 9.9, 1.8, -2.4], axis: false, keepAspectRatio: false,
+  showCopyright: false, showNavigation: false, pan: { enabled: false }, zoom: { enabled: false } });
+const N_ROWS = 8, N_BIG = 3000, EDGE_L = -1.45, EDGE_R = 1.75;
+const yRow = (n) => 9 - n;
+
+// ---- configurations: sets A_n given by endpoints and brackets ----
+const mk = (name, op, lo, hi, loC, hiC, key) => ({ name, op, lo, hi, loC, hiC, key, rows: true });
+const U1 = mk("Aₙ = [1/n, 1]", "∪", (n) => 1 / n, () => 1, true, true, 0);
+const I1 = mk("Aₙ = (−1/n, 1/n)", "∩", (n) => -1 / n, (n) => 1 / n, false, false, 0);
+const I2 = mk("Aₙ = (0, 1/n)", "∩", () => 0, (n) => 1 / n, false, false, 0);
+const I3 = mk("Aₙ = [0, 1/n]", "∩", () => 0, (n) => 1 / n, true, true, 0);
+const U2 = mk("Aₙ = [1/n, 1)", "∪", (n) => 1 / n, () => 1, true, false, 1);
+const U3 = mk("Aₙ = ⟨1/n, 1⟩", "∪", (n) => 1 / n, () => 1, true, true, 1);
+const inSet = (c, n, x) => (c.loC ? x >= c.lo(n) : x > c.lo(n)) && (c.hiC ? x <= c.hi(n) : x < c.hi(n));
+const member = (c, x) => {
+  if (c.op === "∪") { for (let n = 1; n <= N_BIG; n++) if (inSet(c, n, x)) return true; return false; }
+  for (let n = 1; n <= N_BIG; n++) if (!inSet(c, n, x)) return false; return true;
+};
+
+// ---- summary of a set from breakpoints P and a membership test ----
+const fmt = (v) => (v < 0 ? "−" + Math.abs(v) : String(v));
+function summarise(P, mem) {
+  const items = [];
+  for (let i = 0; i <= P.length; i++) {
+    const lo = i === 0 ? -Infinity : P[i - 1], hi = i === P.length ? Infinity : P[i];
+    const s = i === 0 ? P[0] - 1 : i === P.length ? P[i - 1] + 1 : (P[i - 1] + P[i]) / 2;
+    items.push({ kind: "gap", lo, hi, mem: mem(s) });
+    if (i < P.length) items.push({ kind: "pt", lo: P[i], hi: P[i], mem: mem(P[i]) });
+  }
+  const runs = []; let i = 0;
+  while (i < items.length) {
+    if (!items[i].mem) { i++; continue; }
+    let j = i; while (j + 1 < items.length && items[j + 1].mem) j++;
+    const a = items[i], b = items[j];
+    if (i === j && a.kind === "pt") runs.push("{" + fmt(a.lo) + "}");
+    else runs.push((a.kind === "pt" ? "[" : "(") + (a.lo === -Infinity ? "−∞" : fmt(a.lo)) + ", " +
+      (b.hi === Infinity ? "∞" : fmt(b.hi)) + (b.kind === "pt" ? "]" : ")"));
+    i = j + 1;
+  }
+  return { items, text: runs.length ? runs.join(" ∪ ") : "∅" };
+}
+const P3 = [-1, 0, 1];
+const summaryOf = (c) => summarise(P3, (x) => member(c, x));
+const CFG_BY_STEP = [null, U1, U1, I1, I2, I3, U2, null, U3];
+const cfg = () => CFG_BY_STEP[STEP] || U1;
+let CB_L, CB_R;
+let RES = summaryOf(U1);
+const rowsOn = () => STEP <= 6 || STEP === 8;
+
+// ---- drawing helpers ----
+const base = { fixed: true, highlight: false };
+const rowDots = (n, side) => {
+  const y = yRow(n), x = () => (side ? cfg().hi(n) : cfg().lo(n)), closed = () => (side ? cfg().hiC : cfg().loC);
+  board.create("point", [x, y], { ...base, size: 5, strokeColor: C.blue, strokeWidth: 2, withLabel: false,
+    fillColor: () => (closed() ? C.blue : "#fff"), fillOpacity: 1, visible: rowsOn });
+};
+for (let n = 1; n <= N_ROWS; n++) {
+  const y = yRow(n);
+  board.create("segment", [[() => cfg().lo(n), y], [() => cfg().hi(n), y]], { ...base, strokeColor: C.blue, strokeWidth: 5, visible: rowsOn });
+  rowDots(n, 0); rowDots(n, 1);
+  board.create("text", [EDGE_L, y, `n = ${n}`], { ...base, fontSize: 14, color: "#555", anchorX: "left", anchorY: "middle", visible: rowsOn });
+  const showKey = () => rowsOn() && STEP >= 2;
+  const yes = () => showKey() && inSet(cfg(), n, cfg().key), no = () => showKey() && !inSet(cfg(), n, cfg().key);
+  board.create("text", [1.62, y, "✓"], { ...base, fontSize: 17, color: C.green, anchorX: "middle", anchorY: "middle", visible: yes });
+  board.create("text", [1.62, y, "✗"], { ...base, fontSize: 17, color: C.red, anchorX: "middle", anchorY: "middle", visible: no });
+}
+board.create("text", [-1.45, 9.55, () => cfg().name], { ...base, fontSize: 17, color: C.blue, anchorY: "middle", visible: rowsOn });
+board.create("segment", [[() => cfg().key, 0.55], [() => cfg().key, 8.55]], { ...base, strokeColor: C.red, strokeWidth: 2, dash: 2, visible: () => rowsOn() && STEP >= 2 });
+board.create("text", [() => cfg().key, 8.85, () => `x = ${cfg().key}`], { ...base, fontSize: 16, color: C.red, anchorX: "middle", anchorY: "middle", visible: () => rowsOn() && STEP >= 2 });
+board.create("text", [1.62, 8.85, "x ∈ Aₙ?"], { ...base, fontSize: 14, color: "#555", anchorX: "middle", anchorY: "middle", visible: () => rowsOn() && STEP >= 2 });
+board.create("line", [[-1, 0.5], [1, 0.5]], { ...base, strokeColor: "#bbb", strokeWidth: 1, straightFirst: true, straightLast: true, dash: 2, visible: rowsOn });
+
+// number line with ticks
+board.create("arrow", [[EDGE_L, 0], [EDGE_R, 0]], { ...base, strokeColor: "#444", strokeWidth: 1.5 });
+[-1, -0.5, 0, 0.5, 1].forEach((t) => {
+  board.create("segment", [[t, -0.1], [t, 0.1]], { ...base, strokeColor: "#444", strokeWidth: 1.5 });
+  board.create("text", [t, -0.45, fmt(t)], { ...base, fontSize: 14, color: "#444", anchorX: "middle", anchorY: "middle" });
+});
+
+// result row: items of a summary drawn on the number line at height y
+function resultRow(y, P, getSummary, col, vis, w) {
+  const items0 = getSummary().items, edge = (v, left) => (v === -Infinity ? EDGE_L : v === Infinity ? EDGE_R : v);
+  items0.forEach((_, k) => {
+    const it = () => getSummary().items[k];
+    if (items0[k].kind === "gap")
+      board.create("segment", [[() => edge(it().lo), y], [() => edge(it().hi), y]],
+        { ...base, strokeColor: col, strokeWidth: w, visible: () => vis() && it().mem });
+    else {
+      const adj = () => { const s = getSummary().items; return s[k - 1].mem || s[k + 1].mem; };
+      board.create("point", [items0[k].lo, y], { ...base, size: 6, strokeColor: col, strokeWidth: 2, withLabel: false,
+        fillColor: () => (it().mem ? col : "#fff"), fillOpacity: 1, visible: () => vis() && (it().mem || adj()) });
+    }
+  });
+}
+resultRow(0, P3, () => RES, C.orange, () => rowsOn() && STEP >= 2, 9);
+board.create("text", [-1.45, -1.05, () => (STEP < 2 ? "" : `${cfg().op} Aₙ = ${RES.text}`)],
+  { ...base, fontSize: 19, color: C.orange, anchorY: "middle", visible: rowsOn });
+
+// ---- step 7: rays ----
+const rayA = (x) => x <= 0, rayB = (x) => x >= 0, rayC = (x) => x < 0;
+const RAYS = [
+  { y: 7.6, mem: rayA, col: C.blue, label: "A = (−∞, 0]" }, { y: 6.6, mem: rayB, col: C.teal, label: "B = [0, ∞)" },
+  { y: 5.6, mem: (x) => rayA(x) && rayB(x), col: C.orange, label: "A ∩ B" },
+  { y: 3.6, mem: rayC, col: C.blue, label: "A′ = (−∞, 0)" }, { y: 2.6, mem: rayB, col: C.teal, label: "B = [0, ∞)" },
+  { y: 1.6, mem: (x) => rayC(x) && rayB(x), col: C.orange, label: "A′ ∩ B" },
+];
+RAYS.forEach((r) => {
+  const S = summarise([0], r.mem), vis = only(7);
+  resultRow(r.y, [0], () => S, r.col, vis, 7);
+  board.create("text", [-1.45, r.y + 0.5, r.label], { ...base, fontSize: 16, color: r.col, anchorY: "middle", visible: vis });
+  board.create("text", [0.35, r.y + 0.5, S.text], { ...base, fontSize: 16, color: r.col, anchorY: "middle", visible: vis });
+});
+
+// ---- step 8: checkboxes ----
+CB_L = board.create("checkbox", [-1.45, -1.7, "left end closed"], { });
+CB_R = board.create("checkbox", [0.1, -1.7, "right end closed"], {});
+const refresh = () => {
+  U3.loC = CB_L.Value(); U3.hiC = CB_R.Value();
+  U3.name = `Aₙ = ${U3.loC ? "[" : "("}1/n, 1${U3.hiC ? "]" : ")"}`;
+  RES = summaryOf(cfg());
+};
+onStep((n) => {
+  const on = n === 8;
+  [CB_L, CB_R].forEach((cb) => { cb.setAttribute({ visible: on }); cb.rendNode.style.fontSize = "15px"; cb.rendNodeCheckbox.disabled = !on; });
+  if (n === 8) { CB_L.rendNodeCheckbox.checked = true; CB_R.rendNodeCheckbox.checked = true; }
+  refresh();
+});
+[CB_L, CB_R].forEach((cb) => cb.rendNodeCheckbox.addEventListener("change", () => { refresh(); board.update(); }));
+board.on("update", () => {});
+
+// ---- checks ----
+selftest("brute force answers: (0, 1], {0}, ∅, {0}, (0, 1)", () =>
+  [U1, I1, I2, I3, U2].map((c) => summaryOf(c).text).join("|") === "(0, 1]|{0}|∅|{0}|(0, 1)");
+selftest("rays: (−∞,0] ∩ [0,∞) = {0} and (−∞,0) ∩ [0,∞) = ∅", () =>
+  summarise([0], (x) => rayA(x) && rayB(x)).text === "{0}" && summarise([0], (x) => rayC(x) && rayB(x)).text === "∅");
+selftest("rays: union (−∞,0] ∪ [0,∞) is the whole line", () => summarise([0], (x) => rayA(x) || rayB(x)).text === "(−∞, ∞)");
+selftest("n > 1/x puts x in [1/n, 1] (500 random x in (0,1])", () =>
+  Array.from({ length: 500 }).every(() => { const x = 1 - Math.random(); const n = Math.floor(1 / x) + 1; return n > 1 / x && inSet(U1, n, x); }));
+selftest("n > 1/|x| removes x from (−1/n, 1/n) (500 random x ≠ 0)", () =>
+  Array.from({ length: 500 }).every(() => { const x = (Math.random() - 0.5) * 1.9 || 0.3; const n = Math.floor(1 / Math.abs(x)) + 1; return !inSet(I1, n, x); }));
+selftest("0 is in every [0, 1/n] and in no (0, 1/n); 1 is in no [1/n, 1)", () =>
+  Array.from({ length: 200 }, (_, i) => i + 1).every((n) => inSet(I3, n, 0) && !inSet(I2, n, 0) && !inSet(U2, n, 1)));
+selftest("all four bracket choices for ⟨1/n, 1⟩: the right bracket decides, 0 is always open", () => {
+  const out = [];
+  for (const l of [true, false]) for (const r of [true, false]) {
+    const c = mk("", "∪", (n) => 1 / n, () => 1, l, r, 1); out.push(summaryOf(c).text);
+  }
+  return out.join("|") === "(0, 1]|(0, 1)|(0, 1]|(0, 1)";
+});
+selftest("step 8 starts with both boxes ticked and shows (0, 1]", () => { const s = STEP; setStep(8); const ok = RES.text === "(0, 1]"; setStep(s); return ok; });
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>

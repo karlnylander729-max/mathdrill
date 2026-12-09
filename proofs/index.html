@@ -1,0 +1,68 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Visual proofs</title><link rel="stylesheet" href="vendor/katex.min.css"><style>
+:root { color-scheme: light dark; --bg: #ffffff; --ink: #111118; --strong: #0b0b10; --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0e0e12; --ink: #dcdce6; --strong: #f0f0f6; --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; } }
+body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 24px 20px;
+  max-width: 760px; background: var(--bg); color: var(--ink); }
+a { color: var(--accent); text-decoration: none; }
+h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 8px 0 4px; }
+h2 { font-size: 12px; font-weight: 400; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 24px 0 8px; }
+ol { margin: 0; padding-left: 26px; } li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+p { color: var(--muted); margin: 0; }
+</style>
+<a href="../index.html">← Drill</a>
+<h1>Visual proofs</h1><p>Picture first, then the algebra. Use ← → to step. Highest exam value first.</p>
+<h2>Linear Algebra</h2><ol>
+<li><a href="solution-counts.html">How many solutions? Rank of $A$ against rank of $[A\,|\,b]$</a></li>
+<li><a href="change-of-basis.html">The matrix of $T$ in a basis $B$ is $P^{-1}AP$</a></li>
+<li><a href="matrix-columns.html">The columns of a matrix are the images of $e_1$ and $e_2$</a></li>
+<li><a href="kernel-image.html">Kernel and image: why $\dim\ker T + \dim\operatorname{im} T = \dim V$</a></li>
+<li><a href="det-signed-area.html">Why $\det\begin{pmatrix}a&amp;b\\c&amp;d\end{pmatrix} = ad - bc$ is an area</a></li>
+<li><a href="det-row-operations.html">How row and column operations change a determinant</a></li>
+<li><a href="cramer-rule.html">Cramer&#x27;s rule: solving $x\,u + y\,v = b$ with areas</a></li>
+<li><a href="dependence-volume.html">Dependent vectors, flat shapes and determinant zero</a></li>
+<li><a href="dot-product-cosine.html">Why $a\cdot b = |a||b|\cos\theta$: the dot product is a projection</a></li>
+<li><a href="cauchy-schwarz-triangle.html">Why $|a\cdot b| \le |a||b|$ and $|a+b| \le |a|+|b|$</a></li>
+<li><a href="distance-point-plane.html">Why the distance from a point to a line is $|n\cdot p - c|/|n|$</a></li>
+<li><a href="eigenvectors.html">Eigenvectors: directions that a matrix only stretches</a></li>
+</ol>
+<h2>Sequences & Series</h2><ol>
+<li><a href="eps-n-convergence.html">The ε–$n_0$ definition of convergence, drawn</a></li>
+<li><a href="divergence-to-infinity.html">Divergence to $+\infty$: every horizontal line is crossed for good</a></li>
+<li><a href="sup-epsilon.html">The least upper bound: why every level $\sup S - \varepsilon$ is beaten</a></li>
+<li><a href="sandwich.html">The Sandwich Theorem: the band traps $s_n$ once both outer sequences are inside</a></li>
+<li><a href="monotone-convergence.html">Monotone convergence: a bounded monotone sequence converges to its sup (or inf)</a></li>
+<li><a href="subsequences-limit-points.html">Subsequences, limit points, and Bolzano–Weierstrass by halving</a></li>
+<li><a href="cauchy-sequences.html">Cauchy sequences: the terms crowd together, with no limit needed</a></li>
+<li><a href="term-test.html">The term test: $\sum a_k$ converges $\Rightarrow$ $a_k \to 0$, but not the other way</a></li>
+<li><a href="harmonic-diverges.html">Why $\sum 1/k$ diverges but $\sum 1/k^2$ converges</a></li>
+<li><a href="p-series.html">Why $\sum 1/k^p$ converges exactly when $p &gt; 1$</a></li>
+<li><a href="comparison-test.html">The comparison test: $|a_k| \le M\,b_k$ and $\sum b_k$ converges $\Rightarrow$ $\sum a_k$ converges absolutely</a></li>
+<li><a href="alternating-series.html">Why $\sum (-1)^{k+1}/k$ converges: nested intervals around the limit</a></li>
+<li><a href="geometric-series.html">The geometric series: why $\sum_{k=0}^{\infty} a^k = \tfrac{1}{1-a}$ when $|a| &lt; 1$</a></li>
+<li><a href="interval-unions.html">Infinite unions and intersections of intervals: which endpoints are reached?</a></li>
+<li><a href="sum-staircase.html">Why $1 + 2 + \dots + n = \tfrac{n(n+1)}{2}$: two staircases make a rectangle</a></li>
+<li><a href="triangle-inequality-reals.html">Why $|a + b| \le |a| + |b|$: walking on the number line</a></li>
+<li><a href="bernoulli.html">Bernoulli&#x27;s inequality $(1 + x)^n \ge 1 + nx$: a curve above its tangent</a></li>
+</ol>
+<h2>Calculus I</h2><ol>
+<li><a href="injective-domain.html">Injective on which domain? The horizontal line test, restricted domains and the image of an interval</a></li>
+<li><a href="inverse-reflection.html">Why $(f^{-1})&#x27;(y) = 1/f&#x27;(x)$: reflect the graph in $y = x$ and flip the slope triangle</a></li>
+<li><a href="completing-the-square.html">Completing the square: $x^2 + bx$ is a square minus a corner, and what it does for $\int \frac{dx}{x^2+bx+c}$</a></li>
+<li><a href="substitution.html">Why $\int f(g(t))\,g&#x27;(t)\,dt = \int f(x)\,dx$: strips that stretch</a></li>
+<li><a href="integration-by-parts.html">Why $\int u\,dv + \int v\,du = [uv]$: two areas fill an L-shape</a></li>
+<li><a href="sinx-over-x.html">Why $\sin x / x \to 1$ as $x \to 0$: a squeeze between three areas</a></li>
+<li><a href="product-rule.html">Why $(uv)&#x27; = u&#x27;v + uv&#x27;$: an area that grows</a></li>
+<li><a href="chain-rule.html">Why $(f\circ g)&#x27;(x) = f&#x27;(g(x))\,g&#x27;(x)$: two stretches in a row</a></li>
+<li><a href="ftc.html">Why $A&#x27;(x) = f(x)$: the area function and its new strip</a></li>
+<li><a href="exact-values-triangles.html">Exact values of sin and cos at $\pi/6, \pi/4, \pi/3$: cut a square and an equilateral triangle, then reflect</a></li>
+<li><a href="compound-angle.html">Why $\sin(\alpha+\beta) = \sin\alpha\cos\beta + \cos\alpha\sin\beta$: stack two triangles in a rectangle</a></li>
+<li><a href="double-angle.html">Why $\sin 2\theta = 2\sin\theta\cos\theta$ and $\cos 2\theta = 1 - 2\sin^2\theta$: an isosceles triangle in the unit circle</a></li>
+<li><a href="hyperbolic-area.html">Why $t$ is twice a hyperbolic sector area, and why $\operatorname{arsinh} x = \ln(x + \sqrt{x^2+1})$</a></li>
+<li><a href="radius-of-convergence.html">Why a power series converges for $|x| &lt; R$ and diverges for $|x| &gt; R$</a></li>
+<li><a href="parametric-slope.html">Why $\dfrac{dy}{dx} = \dfrac{y&#x27;(t)}{x&#x27;(t)}$ for a parametric curve</a></li>
+<li><a href="log-area.html">Why $\ln(ab) = \ln a + \ln b$: stretching an area</a></li>
+<li><a href="mean-value-theorem.html">Why $f&#x27;(c) = \dfrac{f(b) - f(a)}{b - a}$: a tangent parallel to the chord</a></li>
+<li><a href="volume-of-revolution.html">Why $V = \pi\int_a^b f(x)^2\,dx$: a solid made of discs</a></li>
+<li><a href="arc-length.html">Why $L = \int_a^b \sqrt{1 + f&#x27;(x)^2}\,dx$: the curve is made of tiny hypotenuses</a></li>
+</ol>
+<script src="vendor/katex.min.js"></script><script src="vendor/auto-render.min.js"></script><script>renderMathInElement(document.body, {delimiters: [{left: "$", right: "$", display: false}], throwOnError: false});</script>

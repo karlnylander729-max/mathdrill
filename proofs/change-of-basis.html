@@ -1,0 +1,306 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The matrix of T in a basis B is P^{-1}AP</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>The matrix of $T$ in a basis $B$ is $P^{-1}AP$</h1>
+<div id="question">A linear map $T$ has matrix $A = \begin{pmatrix}-3&2\\-5&3\end{pmatrix}$ in the standard basis. Take a new basis $B = \{{\color{#c62828}b_1}, {\color{#1565c0}b_2}\}$ and let $P = ({\color{#c62828}b_1}\ \ {\color{#1565c0}b_2})$.
+<b>How do we describe $T$ using coordinates along $b_1$ and $b_2$?</b>
+Colours: <span class="red">$b_1$</span> and its steps are red, <span class="blue">$b_2$</span> and its steps are blue, the vector <span class="green">$x$</span> is green, and <span class="teal">$T(x)$</span> is teal.</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step>Start with the standard grid. The green vector is <span class="green">$x = (3, 4)$</span>: it is 3 steps along $e_1$, then 4 steps along $e_2$. These numbers are the coordinates of $x$ in the standard basis.</step>
+<step>Draw a second grid from <span class="red">$b_1 = (1, 1)$</span> and <span class="blue">$b_2 = (1, 2)$</span>. The vector $x$ does not move. But it now sits at a new grid point: <span class="red">2 steps along $b_1$</span>, then <span class="blue">1 step along $b_2$</span>. So <span class="green">$x$</span> $= {\color{#c62828}2}\,{\color{#c62828}b_1} + {\color{#1565c0}1}\,{\color{#1565c0}b_2}$. We write $[x]_B = (2, 1)$.</step>
+<step>Link the two descriptions. If $[x]_B = (c_1, c_2)$, then $x = c_1 b_1 + c_2 b_2 = P\,[x]_B$. Go the other way with the inverse:
+$$x = P\,[x]_B \quad\Longleftrightarrow\quad [x]_B = P^{-1}x.$$
+Check: $P^{-1} = \begin{pmatrix}2&-1\\-1&1\end{pmatrix}$ and $P^{-1}\binom{3}{4} = \binom{2}{1}$.</step>
+<step>Now apply $T$. In the standard grid, <span class="teal">$T(x) = Ax = (-1, -3)$</span>. This is the same arrow as before the change of basis. Only the grid under it changes.</step>
+<step>Read <span class="teal">$T(x)$</span> in the $B$-grid. It is <span class="red">1 step along $b_1$</span>, then <span class="blue">$-2$ steps along $b_2$</span>: $[T(x)]_B = P^{-1}Ax = (1, -2)$. Start from $[x]_B$ and go around: $P$ turns $B$-coordinates into $x$, $A$ applies $T$, $P^{-1}$ returns to $B$-coordinates.
+$$[T(x)]_B = P^{-1}\,A\,P\,[x]_B = D\,[x]_B.$$
+Here $D = \begin{pmatrix}0&1\\-1&0\end{pmatrix}$: in the $B$-grid, $T$ sends $b_1 \mapsto -b_2$ and $b_2 \mapsto b_1$.</step>
+<step><b>Second configuration: $b_2$ clockwise from $b_1$.</b> Swap the basis vectors: <span class="red">$b_1 = (1, 2)$</span> and <span class="blue">$b_2 = (1, 1)$</span>. Now $\det P = -1$. The same $x$ has $[x]_B = (1, 2)$, and $[T(x)]_B = (-2, 1)$. The matrix is $D = P^{-1}AP = \begin{pmatrix}0&-1\\1&0\end{pmatrix}$: the rows and columns of the old $D$ swap. The sign of $\det P$ only enters through $P^{-1} = \frac{1}{\det P}\begin{pmatrix}d&-b\\-c&a\end{pmatrix}$. The formula needs no change.</step>
+<step payoff><b>Payoff.</b> $$[x]_B = P^{-1}x, \qquad [T]_B = P^{-1}AP,$$ where the columns of $P$ are the vectors of $B$. The order matters: $P^{-1}$ on the left, $P$ on the right. It is <i>not</i> $PAP^{-1}$. <b>Drag $b_1$ and $b_2$</b> and watch the coordinates and $D$ update. A negative $\det P$ means $b_2$ is clockwise from $b_1$.</step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const board = JXG.JSXGraph.initBoard("board", { boundingbox: [-4.2, 6.3, 6.4, -4.7], axis: true, keepAspectRatio: true,
+  showCopyright: false, showNavigation: false, grid: false });
+const A = [[-3, 2], [-5, 3]], XV = [3, 4];
+const CFG1 = [[1, 1], [1, 2]], CFG2 = [[1, 2], [1, 1]];
+const between = (lo, hi) => () => STEP >= lo && STEP <= hi;
+const B1 = board.create("point", CFG1[0], { name: "b₁", color: C.red, size: 4, fixed: true, label: { color: C.red, fontSize: 16, offset: [-24, 6] }, visible: at(2) });
+const B2 = board.create("point", CFG1[1], { name: "b₂", color: C.blue, size: 4, fixed: true, label: { color: C.blue, fontSize: 16, offset: [8, 8] }, visible: at(2) });
+const mulV = (M, v) => [M[0][0] * v[0] + M[0][1] * v[1], M[1][0] * v[0] + M[1][1] * v[1]];
+const mulM = (M, N) => [[M[0][0] * N[0][0] + M[0][1] * N[1][0], M[0][0] * N[0][1] + M[0][1] * N[1][1]],
+                        [M[1][0] * N[0][0] + M[1][1] * N[1][0], M[1][0] * N[0][1] + M[1][1] * N[1][1]]];
+const inv = (M) => { const dt = M[0][0] * M[1][1] - M[0][1] * M[1][0];
+  return [[M[1][1] / dt, -M[0][1] / dt], [-M[1][0] / dt, M[0][0] / dt]]; };
+const Pm = () => [[B1.X(), B2.X()], [B1.Y(), B2.Y()]];
+const detP = () => B1.X() * B2.Y() - B2.X() * B1.Y();
+const ok = () => Math.abs(detP()) > 0.05;
+const coordsB = (v) => mulV(inv(Pm()), v);
+const Dm = () => mulM(inv(Pm()), mulM(A, Pm()));
+const TX = mulV(A, XV);
+const fromB = (c1, c2) => [B1.X() * c1 + B2.X() * c2, B1.Y() * c1 + B2.Y() * c2];
+
+// grids
+for (let k = -7; k <= 7; k++) {
+  board.create("segment", [[k, -9], [k, 9]], { strokeColor: "#cfd8dc", strokeWidth: 1, fixed: true, highlight: false });
+  board.create("segment", [[-9, k], [9, k]], { strokeColor: "#cfd8dc", strokeWidth: 1, fixed: true, highlight: false });
+  const g = (c1, c2) => [() => fromB(c1, c2)[0], () => fromB(c1, c2)[1]];
+  board.create("segment", [g(k, -9), g(k, 9)], { strokeColor: C.blue, strokeWidth: 1, opacity: 0.25, fixed: true, highlight: false, visible: () => STEP >= 2 && ok() });
+  board.create("segment", [g(-9, k), g(9, k)], { strokeColor: C.red, strokeWidth: 1, opacity: 0.25, fixed: true, highlight: false, visible: () => STEP >= 2 && ok() });
+}
+const O = [0, 0];
+const arrow = (Q, col, vis, w) => board.create("arrow", [O, Q], { strokeColor: col, strokeWidth: w || 3, fixed: true, highlight: false, visible: vis });
+const seg = (A1, B1_, o) => board.create("segment", [A1, B1_], { fixed: true, highlight: false, ...o });
+const lab = (x, y, txt, col, vis) => board.create("text", [x, y, txt], { color: col, fontSize: 16, fixed: true, visible: vis, anchorX: "middle", anchorY: "middle" });
+const fp = (p) => [() => p[0], () => p[1]];
+
+// standard coordinates of x (step 1)
+arrow([1, 0], "#555", between(1, 3), 3); arrow([0, 1], "#555", between(1, 3), 3);
+lab(0.5, -0.35, "e₁", "#555", between(1, 3)); lab(-0.35, 0.5, "e₂", "#555", between(1, 3));
+seg(O, [3, 0], { strokeColor: "#555", strokeWidth: 3, visible: only(1) });
+seg([3, 0], [3, 4], { strokeColor: "#555", strokeWidth: 3, visible: only(1) });
+lab(1.5, -0.7, "3 e₁", "#555", only(1)); lab(3.6, 2, "4 e₂", "#555", only(1));
+arrow(XV, C.green, at(1), 3);
+lab(3.3, 4.3, "x", C.green, at(1));
+// B-arrows
+arrow(B1, C.red, at(2)); arrow(B2, C.blue, at(2));
+// path of x and T(x) in B-coordinates
+const cx = () => coordsB(XV), ct = () => coordsB(TX);
+const pathX = between(2, 3), pathBoth = () => (STEP === 5 || STEP === 6) && ok();
+const pt = (c, k) => [() => fromB(c()[0], k * c()[1])[0], () => fromB(c()[0], k * c()[1])[1]];
+const vx = () => (pathX() || pathBoth()) && ok();
+seg(O, [() => fromB(cx()[0], 0)[0], () => fromB(cx()[0], 0)[1]], { strokeColor: C.red, strokeWidth: 5, visible: vx });
+seg([() => fromB(cx()[0], 0)[0], () => fromB(cx()[0], 0)[1]], XV, { strokeColor: C.blue, strokeWidth: 5, visible: vx });
+seg(O, [() => fromB(ct()[0], 0)[0], () => fromB(ct()[0], 0)[1]], { strokeColor: C.red, strokeWidth: 5, visible: pathBoth });
+seg([() => fromB(ct()[0], 0)[0], () => fromB(ct()[0], 0)[1]], TX, { strokeColor: C.blue, strokeWidth: 5, visible: pathBoth });
+// T(x)
+arrow(TX, C.teal, at(4), 3);
+lab(TX[0] + 0.75, TX[1] - 0.1, "T(x)", C.teal, at(4));
+
+const f = (v) => (Math.round(v * 100) / 100).toString();
+const vec = (v) => `(${f(v[0])}, ${f(v[1])})`;
+const mat = (M) => `[${f(M[0][0])} ${f(M[0][1])}; ${f(M[1][0])} ${f(M[1][1])}]`;
+const txt = (y, fn, vis) => board.create("text", [-5.9, y, fn], { fontSize: 16, fixed: true, visible: vis, color: "#222" });
+txt(5.9, () => `[x]_B = P⁻¹x = ${ok() ? vec(coordsB(XV)) : "undefined"}`, at(3));
+txt(5.35, () => `T(x) = Ax = ${vec(TX)}`, at(4));
+txt(4.8, () => `[T(x)]_B = ${ok() ? vec(coordsB(TX)) : "undefined"}`, at(5));
+txt(4.25, () => `det P = ${f(detP())}`, at(5));
+txt(3.7, () => `D = P⁻¹AP = ${ok() ? mat(Dm()) : "undefined"}`, at(5));
+board.create("curve", [(t) => 0.6 * Math.cos(t), (t) => 0.6 * Math.sin(t),
+  () => Math.atan2(B1.Y(), B1.X()), () => Math.atan2(B1.Y(), B1.X()) + Math.atan2(detP(), B1.X() * B2.X() + B1.Y() * B2.Y())],
+  { strokeColor: () => (detP() >= 0 ? C.orange : C.purple), strokeWidth: 2, lastArrow: true, visible: at(6), fixed: true });
+
+onStep((n) => {
+  const cfg = n === 6 ? CFG2 : CFG1;
+  B1.setPosition(JXG.COORDS_BY_USER, cfg[0]); B2.setPosition(JXG.COORDS_BY_USER, cfg[1]);
+  B1.setAttribute({ fixed: n !== 7 }); B2.setAttribute({ fixed: n !== 7 });
+});
+
+// ---- checks ----
+const rnd = () => Math.round((Math.random() * 8 - 4) * 100) / 100;
+const randP = () => { let M; do { M = [[rnd(), rnd()], [rnd(), rnd()]]; } while (Math.abs(M[0][0] * M[1][1] - M[0][1] * M[1][0]) < 0.3); return M; };
+const close = (u, v) => approx(u[0], v[0], 1e-8) && approx(u[1], v[1], 1e-8);
+selftest("P [x]_B = x for [x]_B = P^-1 x (500 random bases)", () =>
+  Array.from({ length: 500 }).every(() => { const M = randP(), x = [rnd(), rnd()]; return close(mulV(M, mulV(inv(M), x)), x); }));
+selftest("D [x]_B = [Ax]_B with D = P^-1 A P (500 random cases)", () =>
+  Array.from({ length: 500 }).every(() => { const M = randP(), Am = [[rnd(), rnd()], [rnd(), rnd()]], x = [rnd(), rnd()];
+    const D = mulM(inv(M), mulM(Am, M)); return close(mulV(D, mulV(inv(M), x)), mulV(inv(M), mulV(Am, x))); }));
+selftest("config 1 numbers: det P = 1, [x]_B = (2,1), T(x) = (-1,-3), [Tx]_B = (1,-2), D = [0 1; -1 0]", () => { const s = STEP; setStep(5);
+  const D = Dm(), r = approx(detP(), 1) && close(coordsB(XV), [2, 1]) && close(TX, [-1, -3]) && close(coordsB(TX), [1, -2]) &&
+    close(D[0], [0, 1]) && close(D[1], [-1, 0]) && close(mulV(inv(Pm()), [3, 4]), [2, 1]); setStep(s); return r; });
+selftest("config 2 numbers: det P = -1, [x]_B = (1,2), [Tx]_B = (-2,1), D = [0 -1; 1 0]", () => { const s = STEP; setStep(6);
+  const D = Dm(), r = approx(detP(), -1) && close(coordsB(XV), [1, 2]) && close(coordsB(TX), [-2, 1]) && close(D[0], [0, -1]) && close(D[1], [1, 0]); setStep(s); return r; });
+selftest("drawn B-paths end at x and T(x) in both configs", () => { const s0 = STEP; let r = true;
+  for (const n of [5, 6]) { setStep(n); r = r && close(fromB(cx()[0], cx()[1]), XV) && close(fromB(ct()[0], ct()[1]), TX); } setStep(s0); return r; });
+selftest("trap: P A P^-1 differs from D in config 1", () => { const P = [[1, 1], [1, 2]], D = mulM(inv(P), mulM(A, P)), W = mulM(P, mulM(A, inv(P)));
+  return Math.abs(D[0][0] - W[0][0]) > 1 && approx(W[0][0], -21); });
+selftest("T(b1) = -b2 and T(b2) = b1 in config 1", () => close(mulV(A, [1, 1]), [-1, -2]) && close(mulV(A, [1, 2]), [1, 1]));
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>

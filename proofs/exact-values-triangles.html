@@ -1,0 +1,332 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exact values of sin and cos at \pi/6, \pi/4, \pi/3: cut a square and an equilateral triangle, then reflect</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>Exact values of sin and cos at $\pi/6, \pi/4, \pi/3$: cut a square and an equilateral triangle, then reflect</h1>
+<div id="question">What are $\cos$ and $\sin$ at $\pi/6$, $\pi/4$ and $\pi/3$, and where do the signs come from at angles like $\tfrac{11\pi}{6}$?
+<b>Can we read every exact value from two simple shapes?</b>
+Colours: the number <span class="orange">$\tfrac12$</span> orange, <span class="blue">$\tfrac{\sqrt3}{2}$</span> blue, <span class="green">$\tfrac{\sqrt2}{2}$</span> green, <span class="purple">$\sqrt2$</span> purple, angles <span class="red">red</span>.</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step>Take a square with side $1$. Its diagonal has length <span class="purple">$\sqrt2$</span>, because $1^2 + 1^2 = 2$. The diagonal cuts the right angle in half. So the angle between the diagonal and a side is <span class="red">$\pi/4$</span>.</step>
+<step>Shrink the triangle until its hypotenuse is $1$. Divide every length by <span class="purple">$\sqrt2$</span>. The legs become $\tfrac{1}{\sqrt2} = $ <span class="green">$\tfrac{\sqrt2}{2}$</span>. The corner now lies on the unit circle. So $\cos\tfrac\pi4 = \sin\tfrac\pi4 = $ <span class="green">$\tfrac{\sqrt2}{2}$</span>.</step>
+<step>Take an equilateral triangle $OAP$ with side $1$. Every angle is <span class="red">$\pi/3$</span>. Cut it in half with the altitude from $P$. The foot $H$ is the midpoint of $OA$, so $OH = $ <span class="orange">$\tfrac12$</span>. Pythagoras gives $HP = \sqrt{1 - \tfrac14} = $ <span class="blue">$\tfrac{\sqrt3}{2}$</span>. So $\cos\tfrac\pi3 = $ <span class="orange">$\tfrac12$</span> and $\sin\tfrac\pi3 = $ <span class="blue">$\tfrac{\sqrt3}{2}$</span>.</step>
+<step>Reflect the figure in the line $y = x$. This swaps $x$ and $y$, that is, $\cos$ and $\sin$. The point at $\tfrac\pi3$ goes to the point at $\tfrac\pi2 - \tfrac\pi3 = $ <span class="red">$\tfrac\pi6$</span>. So
+$$\cos\tfrac\pi6 = {\color{#1565c0}\tfrac{\sqrt3}{2}},\qquad \sin\tfrac\pi6 = {\color{#ef6c00}\tfrac12}.$$
+The three first-quadrant points are now on the circle.</step>
+<step><b>Second configuration: the other quadrants.</b> Reflect the $\pi/6$ triangle in the $y$-axis and in the $x$-axis. The triangle does not change. Only its side of the axes changes. The angle from the point to the nearest part of the $x$-axis is the <i>reference angle</i> $\varphi$. The lengths are $|\cos\theta| = \cos\varphi$ and $|\sin\theta| = \sin\varphi$. The signs come from the quadrant: $(+,+)$, $(-,+)$, $(-,-)$, $(+,-)$ for $\cos$ and $\sin$.</step>
+<step><b>Weak spot: $\tfrac{11\pi}{6}$.</b> Subtract $2\pi$: $\tfrac{11\pi}{6} - 2\pi = -\tfrac\pi6$. A turn of $-\tfrac\pi6$ goes clockwise, to below the $x$-axis. The reference angle is $\tfrac\pi6$. The point is right of the $y$-axis and below the $x$-axis. So $\cos\tfrac{11\pi}{6} = +{\color{#1565c0}\tfrac{\sqrt3}{2}}$ and $\sin\tfrac{11\pi}{6} = -{\color{#ef6c00}\tfrac12}$. The sign belongs to the quadrant. It does not come from $\sin\tfrac\pi6$.</step>
+<step payoff><b>Payoff.</b>
+$$\begin{array}{c|ccc} \theta & \dfrac\pi6 & \dfrac\pi4 & \dfrac\pi3 \\[0.8em] \hline \sin\theta & {\color{#ef6c00}\dfrac12} & {\color{#2e7d32}\dfrac{\sqrt2}{2}} & {\color{#1565c0}\dfrac{\sqrt3}{2}} \\[1.1em] \cos\theta & {\color{#1565c0}\dfrac{\sqrt3}{2}} & {\color{#2e7d32}\dfrac{\sqrt2}{2}} & {\color{#ef6c00}\dfrac12} \end{array}$$
+For any $\theta$ with reference angle $\varphi$: $\ \cos\theta = \pm\cos\varphi$ and $\sin\theta = \pm\sin\varphi$. Choose the signs from the quadrant. <b>Drag the slider</b> through the twelve angles.</step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const fn = (p) => (typeof p === "function" ? p : () => p);
+const mkP = (p) => { const f = fn(p); return board.create("point", [() => f()[0], () => f()[1]], { visible: false, fixed: true, withLabel: false }); };
+const poly = (pts, o) => board.create("polygon", pts.map(mkP), { fixed: true, highlight: false, vertices: { visible: false },
+  borders: { strokeColor: o.stroke || "#666", strokeWidth: o.sw || 1, dash: o.dash || 0 }, ...o });
+const label = (x, y, txt, col, vis, fs) => board.create("text", [x, y, txt], { color: col, fontSize: fs || 15, fixed: true, visible: vis, anchorX: "middle", anchorY: "middle" });
+const seg = (p, q, col, w, vis, o) => board.create("segment", [mkP(p), mkP(q)], { strokeColor: col, strokeWidth: w || 3, fixed: true, highlight: false, visible: vis, ...o });
+const arc = (c, r, a0, a1, col, vis) => { const f = fn(c); return board.create("curve", [(t) => f()[0] + r * Math.cos(t), (t) => f()[1] + r * Math.sin(t), a0, a1],
+  { strokeColor: col, strokeWidth: 2, fixed: true, highlight: false, visible: vis }); };
+const dot = (p, col, vis, sz) => board.create("point", [() => fn(p)()[0], () => fn(p)()[1]], { name: "", size: sz || 4, color: col, fixed: true, highlight: false, visible: vis, withLabel: false });
+// label at the middle of p-q, pushed off by `off` along the left normal of p->q
+const sl = (p, q, off, txt, col, vis, fs) => { const f = fn(p), g = fn(q);
+  const m = () => { const o = typeof off === "function" ? off() : off, a = f(), b = g(), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [(a[0] + b[0]) / 2 - o * dy / L, (a[1] + b[1]) / 2 + o * dx / L]; };
+  return label(() => m()[0], () => m()[1], txt, col, vis, fs); };
+const rnd = (a, b) => a + Math.random() * (b - a);
+const mkBoard = (bb, axis) => JXG.JSXGraph.initBoard("board", { boundingbox: bb, axis: !!axis, keepAspectRatio: true, showCopyright: false, showNavigation: false });
+const between = (lo, hi) => () => STEP >= lo && STEP <= hi;
+const board = mkBoard([-1.45, 1.1, 1.45, -1.1], false);
+const D = Math.PI / 180, S2 = Math.SQRT2 / 2, S3 = Math.sqrt(3) / 2;
+const labelL = (x, y, txt, col, vis, fs) => board.create("text", [x, y, txt], { color: col, fontSize: fs || 15, fixed: true, visible: vis, anchorX: "left", anchorY: "middle" });
+const labelR = (x, y, txt, col, vis, fs) => board.create("text", [x, y, txt], { color: col, fontSize: fs || 15, fixed: true, visible: vis, anchorX: "right", anchorY: "middle" });
+// exact table by reference angle (degrees): [cos, sin] as numbers and strings
+const EX = { 30: [S3, 0.5, "√3/2", "1/2"], 45: [S2, S2, "√2/2", "√2/2"], 60: [0.5, S3, "1/2", "√3/2"] };
+const COL = { "1/2": C.orange, "√3/2": C.blue, "√2/2": C.green };
+const ANG = [30, 45, 60, 120, 135, 150, 210, 225, 240, 300, 315, 330];
+const RAD = { 30: "π/6", 45: "π/4", 60: "π/3", 120: "2π/3", 135: "3π/4", 150: "5π/6", 210: "7π/6", 225: "5π/4", 240: "4π/3", 300: "5π/3", 315: "7π/4", 330: "11π/6" };
+const refAngle = (d) => (d < 90 ? d : d < 180 ? 180 - d : d < 270 ? d - 180 : 360 - d);
+const quad = (d) => Math.floor(d / 90) + 1;
+const signs = (d) => [[1, 1], [-1, 1], [-1, -1], [1, -1]][quad(d) - 1];
+const cs = (d) => [Math.cos(d * D), Math.sin(d * D)];
+
+const sw = board.create("slider", [[0.35, -0.95], [1.3, -0.95], [0, 11, 11]], { name: "", withLabel: false, snapWidth: 1, visible: false, baseline: { strokeColor: C.red }, highline: { strokeColor: C.red }, fillColor: C.red, strokeColor: C.red });
+const cur = () => (STEP === 6 ? 330 : ANG[Math.round(sw.Value())]);
+
+seg([-1.4, 0], [1.4, 0], "#bbb", 1, true); seg([0, -1.05], [0, 1.05], "#bbb", 1, true);
+board.create("circle", [[0, 0], 1], { strokeColor: "#bbb", dash: 2, fixed: true, highlight: false, visible: at(2) });
+const O = [0, 0];
+
+// steps 1-2: the square and its diagonal
+poly([O, [1, 0], [1, 1], [0, 1]], { fillOpacity: 0, stroke: "#999", sw: 2, visible: between(1, 2) });
+poly([O, [1, 0], [1, 1]], { fillColor: C.purple, fillOpacity: 0.12, stroke: C.purple, sw: 2, visible: between(1, 1) });
+seg(O, [1, 1], C.purple, 3, between(1, 2));
+arc(O, 0.3, 0, Math.PI / 4, C.red, between(1, 2));
+label(0.4, 0.1, "π/4", C.red, between(1, 2), 15);
+label(0.5, -0.07, "1", "#222", between(1, 1)); label(1.07, 0.5, "1", "#222", between(1, 1));
+sl(O, [1.5, 1.5], 0.07, "√2", C.purple, between(1, 1), 16);
+poly([O, [S2, 0], [S2, S2]], { fillColor: C.green, fillOpacity: 0.2, stroke: C.green, sw: 3, visible: between(2, 2) });
+dot([S2, S2], C.green, between(2, 2), 4);
+label(S2 / 2, -0.07, "√2/2", C.green, between(2, 2)); label(S2 + 0.14, S2 / 2, "√2/2", C.green, between(2, 2));
+sl(O, [S2, S2], 0.09, "1", "#222", between(2, 2));
+
+// step 3: equilateral triangle O, A, P cut by the altitude PH
+poly([O, [1, 0], [0.5, S3]], { fillColor: C.blue, fillOpacity: 0.1, stroke: "#444", sw: 2, visible: between(3, 3) });
+seg([0.5, 0], [0.5, S3], C.blue, 4, between(3, 3));
+seg(O, [0.5, 0], C.orange, 4, between(3, 3)); seg([0.5, 0], [1, 0], C.orange, 4, between(3, 3));
+dot([0.5, S3], "#222", between(3, 4), 4); dot([1, 0], "#222", between(3, 3), 4); dot([0.5, 0], C.orange, between(3, 3), 3);
+label(0.5, -0.17, "H", C.orange, between(3, 3)); label(1.04, -0.08, "A", "#222", between(3, 3)); label(-0.05, -0.08, "O", "#222", between(3, 3));
+label(0.25, -0.08, "1/2", C.orange, between(3, 3)); label(0.75, -0.08, "1/2", C.orange, between(3, 3));
+sl(O, [0.5, S3], 0.07, "1", "#222", between(3, 3)); sl([1, 0], [0.5, S3], -0.07, "1", "#222", between(3, 3));
+label(0.63, 0.43, "√3/2", C.blue, between(3, 3));
+arc(O, 0.2, 0, Math.PI / 3, C.red, between(3, 3)); label(0.3, 0.1, "π/3", C.red, between(3, 3), 14);
+
+// step 4: reflect in y = x
+seg([-1.05, -1.05], [1.05, 1.05], "#888", 1.5, between(4, 4), { dash: 2 });
+poly([O, [S3, 0], [S3, 0.5]], { fillColor: C.orange, fillOpacity: 0.12, stroke: "#444", sw: 2, visible: between(4, 4) });
+seg([S3, 0], [S3, 0.5], C.orange, 4, between(4, 4)); seg(O, [S3, 0], C.blue, 4, between(4, 4));
+dot([S3, 0.5], "#222", between(4, 4), 4); dot([S2, S2], "#222", between(4, 4), 4);
+labelL(S3 + 0.06, 0.38, "π/6   (√3/2, 1/2)", "#222", between(4, 4), 15);
+labelL(S2 + 0.06, 0.8, "π/4   (√2/2, √2/2)", "#222", between(4, 4), 15);
+labelL(0.58, 0.99, "π/3   (1/2, √3/2)", "#222", between(4, 4), 15);
+label(S3 / 2, -0.08, "√3/2", C.blue, between(4, 4));
+label(0.3, 0.075, "π/6", C.red, between(4, 4), 14); arc(O, 0.12, 0, Math.PI / 6, C.red, between(4, 4));
+label(1.28, 1.0, "y = x", "#666", between(4, 4), 14);
+
+// step 5: the four copies of the pi/6 triangle
+[30, 150, 210, 330].forEach((d) => {
+  const [x, y] = cs(d), [sx, sy] = signs(d);
+  poly([O, [x, 0], [x, y]], { fillColor: C.orange, fillOpacity: 0.12, stroke: "#444", sw: 2, visible: between(5, 5) });
+  seg(O, [x, 0], C.blue, 4, between(5, 5)); seg([x, 0], [x, y], C.orange, 4, between(5, 5));
+  dot([x, y], "#222", between(5, 5), 4);
+  const txt = `(${sx < 0 ? "−" : ""}√3/2, ${sy < 0 ? "−" : ""}1/2)`;
+  (sx > 0 ? labelL : labelR)(x + 0.06 * sx, y + 0.1 * sy, txt, "#222", between(5, 5), 15);
+  (sx > 0 ? labelL : labelR)(x + 0.06 * sx, y + 0.22 * sy, RAD[d], C.purple, between(5, 5), 15);
+  label(0.38 * sx, 0.85 * sy, `(${sx < 0 ? "−" : "+"}, ${sy < 0 ? "−" : "+"})`, "#555", between(5, 5), 16);
+});
+label(0.62, 0.12, "φ = π/6", C.red, between(5, 5), 14);
+
+// steps 6-7: one point at a chosen angle
+const P = () => cs(cur());
+const ph = () => refAngle(cur()) * D;
+const base = () => { const q = quad(cur()); return q === 1 ? [0, cur() * D] : q === 2 ? [cur() * D, Math.PI] : q === 3 ? [Math.PI, cur() * D] : [cur() * D, 2 * Math.PI]; };
+const v67 = at(6);
+poly([O, () => [P()[0], 0], P], { fillColor: C.orange, fillOpacity: 0.12, stroke: "#444", sw: 2, visible: v67 });
+seg(O, () => [P()[0], 0], C.blue, 4, v67); seg(() => [P()[0], 0], P, C.orange, 4, v67);
+dot(P, "#222", v67, 5);
+arc(O, 0.3, () => base()[0], () => base()[1], C.red, v67);
+board.create("curve", [(t) => 0.45 * Math.cos(t), (t) => 0.45 * Math.sin(t), 0, () => cur() * D], { strokeColor: C.purple, strokeWidth: 2, lastArrow: true, fixed: true, highlight: false, visible: v67 });
+const rd = () => RAD[cur()];
+const ex = () => EX[refAngle(cur())];
+const sgn = (s) => (s < 0 ? "−" : "+");
+labelL(-1.4, 1.0, () => `θ = ${rd()}   (${cur()}°)`, C.purple, v67, 16);
+labelL(-1.4, 0.88, () => `reference angle φ = ${RAD[refAngle(cur())]}`, C.red, v67, 16);
+labelL(-1.4, 0.76, () => `cos θ = ${sgn(signs(cur())[0])}${ex()[2]}`, COL[ex()[2]], v67, 16);
+labelL(-1.4, 0.64, () => `sin θ = ${sgn(signs(cur())[1])}${ex()[3]}`, COL[ex()[3]], v67, 16);
+labelL(-1.4, -0.95, "330° ≡ −30° (mod 360°)", C.purple, between(6, 6), 15);
+label(0.82, -0.82, "drag: θ", C.red, between(7, 7), 14);
+onStep((n) => sw.setAttribute({ visible: n === 7 }));
+
+// ---- checks ----
+selftest("exact values at pi/6, pi/4, pi/3 equal sin and cos", () =>
+  [30, 45, 60].every((d) => approx(Math.cos(d * D), EX[d][0], 1e-12) && approx(Math.sin(d * D), EX[d][1], 1e-12)));
+selftest("square and equilateral constructions: diagonal sqrt2, scaled leg sqrt2/2, altitude sqrt3/2", () =>
+  approx(Math.hypot(1, 1), Math.SQRT2) && approx(1 / Math.SQRT2, S2) && approx(Math.sqrt(1 - 0.25), S3) && approx(Math.hypot(0.5, S3), 1));
+selftest("reflection in y = x sends the pi/3 point to the pi/6 point", () => approx(S3, Math.cos(30 * D)) && approx(0.5, Math.sin(30 * D)));
+selftest("all 12 table angles: cos, sin = quadrant sign times value at the reference angle", () =>
+  ANG.every((d) => { const [c, s] = cs(d), [sx, sy] = signs(d), e = EX[refAngle(d)]; return approx(c, sx * e[0], 1e-12) && approx(s, sy * e[1], 1e-12); }));
+selftest("reference-angle rule for 500 random angles in [-720, 720] degrees, reduced mod 360", () =>
+  Array.from({ length: 500 }).every(() => { const d = rnd(0.01, 359.99), t = Math.round(rnd(-2, 2)) * 360 + d; const [c, s] = cs(t), [sx, sy] = signs(d), r = refAngle(d) * D;
+    return Math.abs(c - sx * Math.cos(r)) < 1e-9 && Math.abs(s - sy * Math.sin(r)) < 1e-9; }));
+selftest("worked example: cos(11pi/6) = +sqrt3/2, sin(11pi/6) = -1/2, 11pi/6 - 2pi = -pi/6", () =>
+  approx(Math.cos(11 * Math.PI / 6), S3, 1e-12) && approx(Math.sin(11 * Math.PI / 6), -0.5, 1e-12) && approx(11 * Math.PI / 6 - 2 * Math.PI, -Math.PI / 6, 1e-12));
+selftest("step 6 shows 330 deg with the point in quadrant 4", () => { const s = STEP; setStep(6); const ok = cur() === 330 && quad(330) === 4; setStep(s); return ok; });
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>

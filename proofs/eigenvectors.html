@@ -1,0 +1,263 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eigenvectors: directions that a matrix only stretches</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>Eigenvectors: directions that a matrix only stretches</h1>
+<div id="question">Take $A = \begin{pmatrix}3&1\\0&2\end{pmatrix}$ and a test vector <span class="red">$x$</span> of length 1. The vector <span class="blue">$Ax$</span> is its image.
+<b>For which directions of $x$ does $Ax$ point along $x$, and by what factor does it stretch?</b>
+Colours: <span class="red">$x$</span> is red, <span class="blue">$Ax$</span> is blue, the eigenvector lines are <span class="green">green</span>, and the factor <span class="teal">$\lambda$</span> is teal.</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step>Draw the unit circle and the test vector <span class="red">$x = (\cos\theta, \sin\theta)$</span>. Draw its image <span class="blue">$Ax$</span>. Drag the slider for $\theta$. In most directions $A$ both stretches and <i>turns</i> $x$. The blue tip runs around an ellipse.</step>
+<step>Rotate to $\theta = 0$. Now <span class="red">$x = (1, 0)$</span> and <span class="blue">$Ax = (3, 0)$</span>. The image lies on the same line as $x$, and it is 3 times as long: $Ax = {\color{#00838f}3}\,x$. The factor <span class="teal">$\lambda = 3$</span> is the stretch factor. We call $x$ an <i>eigenvector</i> and <span class="teal">$3$</span> its <i>eigenvalue</i>.</step>
+<step>Keep rotating. At $\theta = 135°$ the image lines up again: <span class="red">$x \propto (-1, 1)$</span> and $A(-1, 1) = (-2, 2) = {\color{#00838f}2}\,(-1, 1)$. This direction has <span class="teal">$\lambda = 2$</span>. In every other direction $A$ turns the vector. So this $A$ has exactly two eigenvector lines, shown in <span class="green">green</span>.</step>
+<step><b>Second configuration: a negative eigenvalue.</b> Take $A = \begin{pmatrix}-2&0\\1&1\end{pmatrix}$. The unit vector $x$ along $(-3, 1)$ gives $Ax = {\color{#00838f}(-2)}\,x$. For $(-3, 1)$ itself, $A(-3, 1) = (6, -2)$. The image is on the same line as $x$, but it points the <i>opposite</i> way, and it is twice as long. So <span class="teal">$\lambda = -2$</span>: the sign of $\lambda$ tells us that the direction is reversed. The angle between $x$ and $Ax$ is $180°$, not $0°$. The other eigenvector $(0, 1)$ has $\lambda = 1$.</step>
+<step payoff><b>Payoff.</b> $$Ax = {\color{#00838f}\lambda}\,x, \quad x \neq 0 \qquad\Longleftrightarrow\qquad \det(A - {\color{#00838f}\lambda} I) = 0.$$
+The number <span class="teal">$\lambda$</span> is the signed stretch factor: $|\lambda| > 1$ stretches, $|\lambda| < 1$ shrinks, $\lambda < 0$ reverses the direction. For the first $A$: $(3 - \lambda)(2 - \lambda) = 0$. <b>Drag $\theta$</b> and look for the directions where the angle between $x$ and $Ax$ is $0°$ or $180°$.</step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const board = JXG.JSXGraph.initBoard("board", { boundingbox: [-5.8, 4.6, 5.8, -4.2], axis: true, keepAspectRatio: true,
+  showCopyright: false, showNavigation: false, grid: true });
+const A1 = [[3, 1], [0, 2]], A2 = [[-2, 0], [1, 1]];
+const Am = () => (STEP === 4 ? A2 : A1);
+const mv = (M, v) => [M[0][0] * v[0] + M[0][1] * v[1], M[1][0] * v[0] + M[1][1] * v[1]];
+const detv = (a, b) => a[0] * b[1] - b[0] * a[1];
+const slider = board.create("slider", [[-5.4, -3.6], [-1.4, -3.6], [0, 40, 360]], { name: "θ°", digits: 1 });
+const th = () => (slider.Value() * Math.PI) / 180;
+const xv = () => [Math.cos(th()), Math.sin(th())];
+const Ax = () => mv(Am(), xv());
+const phi = () => Math.atan2(detv(xv(), Ax()), xv()[0] * Ax()[0] + xv()[1] * Ax()[1]);
+const aligned = () => Math.abs(Math.sin(phi())) < 0.012;
+const lam = () => (Ax()[0] * xv()[0] + Ax()[1] * xv()[1]);
+const fp = (g) => [() => g()[0], () => g()[1]];
+const f = (v) => (Math.round(v * 100) / 100).toFixed(2);
+const O = [0, 0];
+const lab = (x, y, txt, col, vis) => board.create("text", [x, y, txt], { color: col, fontSize: 16, fixed: true, visible: vis, anchorX: "middle", anchorY: "middle" });
+
+board.create("curve", [(t) => Math.cos(t), (t) => Math.sin(t), 0, 2 * Math.PI], { strokeColor: "#888", strokeWidth: 1.5, dash: 2 });
+board.create("curve", [(t) => mv(Am(), [Math.cos(t), Math.sin(t)])[0], (t) => mv(Am(), [Math.cos(t), Math.sin(t)])[1], 0, 2 * Math.PI],
+  { strokeColor: C.blue, strokeWidth: 1.5, opacity: 0.4 });
+// eigenvector lines
+board.create("line", [O, [1, 0]], { strokeColor: C.green, strokeWidth: 2, dash: 2, fixed: true, highlight: false, visible: () => STEP === 2 || STEP === 3 || STEP === 5 });
+board.create("line", [O, [-1, 1]], { strokeColor: C.green, strokeWidth: 2, dash: 2, fixed: true, highlight: false, visible: () => STEP === 3 || STEP === 5 });
+board.create("line", [O, [-3, 1]], { strokeColor: C.green, strokeWidth: 2, dash: 2, fixed: true, highlight: false, visible: only(4) });
+board.create("line", [O, [0, 1]], { strokeColor: C.green, strokeWidth: 2, dash: 2, fixed: true, highlight: false, visible: only(4) });
+// vectors
+board.create("arrow", [O, fp(Ax)], { strokeColor: C.blue, strokeWidth: 4, fixed: true, highlight: false });
+board.create("arrow", [O, fp(xv)], { strokeColor: C.red, strokeWidth: 4, fixed: true, highlight: false });
+lab(() => xv()[0] * 1.0 - xv()[1] * 0.45, () => xv()[1] * 1.0 + xv()[0] * 0.45, "x", C.red, () => true);
+lab(() => Ax()[0] * 1.06 + 0.25, () => Ax()[1] * 1.06 + 0.35, "Ax", C.blue, () => true);
+// readouts
+const txt = (y, fn, col) => board.create("text", [0.7, y, fn], { fontSize: 16, fixed: true, color: col || "#222" });
+txt(4.1, () => `angle from x to Ax = ${f(Math.abs((phi() * 180) / Math.PI) > 179.999 ? 180 : (phi() * 180) / Math.PI)}°`);
+txt(3.55, () => `|Ax| / |x| = ${f(Math.hypot(...Ax()))}`);
+board.create("text", [0.7, 3.0, () => (aligned() ? `Ax is on the line of x:  λ = ${f(lam())}` : "Ax is not on the line of x")],
+  { fontSize: 16, fixed: true, color: () => (aligned() ? C.teal : "#888") });
+
+onStep((n) => { slider.setValue([40, 0, 135, (Math.atan2(1, -3) * 180) / Math.PI, 100][n - 1]); });
+
+// ---- checks ----
+const R = (g) => Array.from({ length: 500 }).every(g);
+const close = (u, v) => approx(u[0], v[0], 1e-9) && approx(u[1], v[1], 1e-9);
+selftest("eigenpairs: A1 (1,0) -> 3, A1 (-1,1) -> 2, A2 (0,1) -> 1, A2 (-3,1) -> -2", () =>
+  close(mv(A1, [1, 0]), [3, 0]) && close(mv(A1, [-1, 1]), [-2, 2]) && close(mv(A2, [0, 1]), [0, 1]) && close(mv(A2, [-3, 1]), [6, -2]));
+selftest("eigenvalues are roots of lambda^2 - tr lambda + det", () => [[A1, 3], [A1, 2], [A2, 1], [A2, -2]].every(([M, l]) =>
+  approx(l * l - (M[0][0] + M[1][1]) * l + (M[0][0] * M[1][1] - M[0][1] * M[1][0]), 0)));
+selftest("step 2: slider at 0 deg is aligned with lambda 3; step 3: 135 deg, lambda 2 (angle 0)", () => { const s = STEP; setStep(2);
+  const a = aligned() && approx(lam(), 3) && approx(Math.hypot(...Ax()), 3); setStep(3);
+  const b = aligned() && approx(lam(), 2) && Math.abs(phi()) < 1e-9; setStep(s); return a && b; });
+selftest("step 4: A2, x = (-3,1)/|.| gives Ax = -2x, angle 180 degrees, flipped", () => { const s = STEP; setStep(4);
+  const ok = aligned() && approx(lam(), -2) && approx(Math.abs(phi()), Math.PI, 1e-6) && approx(Math.hypot(...Ax()), 2); setStep(s); return ok; });
+selftest("alignment happens only at the two eigen-directions of A1 (500 random angles)", () => R(() => { const t = Math.random() * 2 * Math.PI, x = [Math.cos(t), Math.sin(t)], y = mv(A1, x);
+  const par = Math.abs(detv(x, y)) < 1e-9; const near = [0, Math.PI, (3 * Math.PI) / 4, (7 * Math.PI) / 4].some((e) => Math.abs(Math.atan2(Math.sin(t - e), Math.cos(t - e))) < 1e-3);
+  return par ? near : true; }));
+selftest("det(A1 - l I) = (3 - l)(2 - l) for 500 random l", () => R(() => { const l = Math.random() * 10 - 5;
+  return approx((A1[0][0] - l) * (A1[1][1] - l) - A1[0][1] * A1[1][0], (3 - l) * (2 - l), 1e-9); }));
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>

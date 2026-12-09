@@ -1,0 +1,284 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why V = \pi\int_a^b f(x)^2\,dx: a solid made of discs</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>Why $V = \pi\int_a^b f(x)^2\,dx$: a solid made of discs</h1>
+<div id="question">Rotate the graph of $y = f(x)$ for $x \in [a, b]$ around the $x$-axis. This gives a solid of revolution.
+<b>How do we find its volume $V$?</b>
+Colours: the radius <span class="red">$f(x)$</span> is red, the thickness <span class="blue">$dx$</span> is blue, volumes <span class="green">$V$</span> are green.</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step>Take $f(x) = 2\cos x$ on $[0, \tfrac{\pi}{2}]$. Draw its graph. The graph and its mirror image in the $x$-axis show the outline of the solid, seen from the side.</step>
+<step>Cut the solid with planes perpendicular to the $x$-axis. Each cut is <span class="blue">$dx$</span> apart. The solid becomes 14 thin slices. Each slice looks like a flat disc.</step>
+<step>Look at one slice from the front. Its face is a circle. The circle has radius <span class="red">$f(x)$</span>: the height of the graph at that $x$. The board shows this face on the right.</step>
+<step>The slice is a cylinder. Volume of a cylinder = base area × height. So the slice has volume
+$$\text{disc} = \pi\,{\color{#c62828}f(x)}^2\cdot{\color{#1565c0}dx}.$$
+For the highlighted slice: $\pi \cdot 1.7506^2 \cdot 0.1122 \approx 1.08$.</step>
+<step>Add all the discs. The sum is a Riemann sum. As <span class="blue">$dx \to 0$</span>, it becomes an integral:
+$$V = \sum \pi {\color{#c62828}f(x)}^2 {\color{#1565c0}dx} \;\to\; \color{#2e7d32}{V} = \pi\int_a^b f(x)^2\,dx.$$
+Here $V = \pi\int_0^{\pi/2} 4\cos^2 x\,dx = \pi^2 \approx 9.870$. The 14 discs give $9.87$ to within $0.1$. ✓</step>
+<step><b>Second configuration: $f$ is negative on part of $[a,b]$.</b> Now $b = \pi$. For $x > \tfrac{\pi}{2}$ we have $f(x) < 0$: the graph is <i>below</i> the axis. A radius is a length, so the disc has radius <span class="red">$|f(x)|$</span>. At $x = \tfrac{3\pi}{4}$: $f = -\sqrt2$, radius $\sqrt2 \approx 1.414$.</step>
+<step>The disc area is $\pi|f(x)|^2$. Squaring removes the sign: $|f(x)|^2 = f(x)^2$. So the same formula still works:
+$$V = \pi\int_0^{\pi} f(x)^2\,dx = 2\pi^2 \approx 19.74.$$
+Without the square, the signed integral $\int_0^\pi f\,dx = 0$ cancels. Squares do not cancel.</step>
+<step payoff><b>Payoff.</b> $$V = \pi\int_a^b f(x)^2\,dx.$$
+Every slice adds volume, whether $f$ is positive or negative. The notes assume $f > 0$, but the formula holds for any $f$. <b>Drag $b$</b> along the axis and watch the 14 discs and $V$.</step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const board = JXG.JSXGraph.initBoard("board", { boundingbox: [-0.4, 3.4, 8.8, -3.4], axis: true, keepAspectRatio: true,
+  showCopyright: false, showNavigation: false });
+const f = (x) => 2 * Math.cos(x);
+const simpson = (g, p, q, n = 2000) => { const h = (q - p) / n; let s = g(p) + g(q);
+  for (let i = 1; i < n; i++) s += g(p + i * h) * (i % 2 ? 4 : 2); return (s * h) / 3; };
+const N = 14;
+const PB = board.create("glider", [Math.PI / 2, 0, board.defaultAxes.x], { name: "b", color: C.blue, size: 5, label: { color: C.blue, fontSize: 16, offset: [0, 18] } });
+let bval = Math.PI / 2;
+const B = () => (STEP === 8 ? Math.min(Math.max(PB.X(), 0.3), 3.3) : bval);
+const dx = () => B() / N;
+const xm = (k) => (k + 0.5) * dx();
+const on = (...ns) => () => ns.includes(STEP);
+const HI = () => (STEP === 6 || STEP === 7 ? 10 : 4);
+
+// outline: graph and mirror image
+board.create("functiongraph", [f, 0, () => B()], { strokeColor: C.red, strokeWidth: 3, highlight: false });
+board.create("functiongraph", [(x) => -Math.abs(f(x)), 0, () => B()], { strokeColor: C.red, strokeWidth: 2, dash: 2, highlight: false, visible: on(1, 2, 3, 4, 5) });
+board.create("functiongraph", [(x) => Math.abs(f(x)), 0, () => B()], { strokeColor: C.red, strokeWidth: 2, dash: 2, highlight: false, visible: on(6, 7, 8) });
+board.create("functiongraph", [(x) => -f(x), 0, () => B()], { strokeColor: C.red, strokeWidth: 2, dash: 2, highlight: false, visible: on(6, 7, 8) });
+board.create("text", [2.6, 1.3, "y = f(x)"], { fontSize: 16, color: C.red, fixed: true, visible: on(1, 2, 3, 4, 5) });
+
+// slices (side view): rectangles from -|f| to |f| at the mid-point of each slice
+for (let k = 0; k < N; k++) {
+  const verts = [[() => k * dx(), () => -Math.abs(f(xm(k)))], [() => (k + 1) * dx(), () => -Math.abs(f(xm(k)))],
+    [() => (k + 1) * dx(), () => Math.abs(f(xm(k)))], [() => k * dx(), () => Math.abs(f(xm(k)))]];
+  const hi = () => (k === HI() && STEP >= 3 && STEP <= 7);
+  board.create("polygon", verts, { fixed: true, highlight: false, vertices: { visible: false },
+    borders: { strokeColor: () => (hi() ? C.green : "#666"), strokeWidth: () => (hi() ? 2.5 : 1) },
+    fillColor: () => (hi() ? C.green : "#bbb"), fillOpacity: () => (hi() ? 0.55 : 0.3), visible: at(2) });
+}
+// the radius of the highlighted slice, and the face-on disc
+const X0 = () => xm(HI()), R = () => Math.abs(f(X0()));
+const CX = 6.6, CY = 0;
+board.create("circle", [[CX, CY], () => R()], { strokeColor: C.green, strokeWidth: 3, fillColor: C.green, fillOpacity: 0.3, fixed: true, highlight: false, vertices: { visible: false }, visible: on(3, 4, 5, 6, 7) });
+board.create("segment", [[CX, CY], [CX, () => R()]], { strokeColor: C.red, strokeWidth: 3, fixed: true, highlight: false, visible: on(3, 4, 5, 6, 7) });
+board.create("segment", [[() => X0(), 0], [() => X0(), () => (f(X0()) < 0 ? -R() : R())]], { strokeColor: C.red, strokeWidth: 3, fixed: true, highlight: false, visible: on(3, 4, 5, 6, 7) });
+board.create("text", [() => CX + 0.12, () => R() / 2, () => (STEP >= 6 ? "|f(x)|" : "f(x)")], { fontSize: 16, color: C.red, fixed: true, visible: on(3, 4, 5, 6, 7) });
+board.create("text", [() => X0() + 0.1, () => (f(X0()) < 0 ? -R() / 2 : R() / 2), () => (STEP >= 6 ? "f(x) < 0" : "f(x)")], { fontSize: 15, color: C.red, fixed: true, visible: on(3, 4, 5, 6, 7) });
+board.create("text", [CX - 1.3, -2.4, "slice, seen from the front"], { fontSize: 15, color: "#333", fixed: true, visible: on(3, 4, 5, 6, 7) });
+board.create("text", [() => X0() - 0.05, -2.3, "dx"], { fontSize: 16, color: C.blue, fixed: true, visible: on(2, 3, 4) });
+board.create("text", [CX - 1.3, 2.7, () => `disc = π f² dx = ${(Math.PI * R() * R() * dx()).toFixed(2)}`], { fontSize: 16, color: C.green, fixed: true, visible: on(4) });
+// sums
+const sumDiscs = () => { let s = 0; for (let k = 0; k < N; k++) s += Math.PI * f(xm(k)) ** 2 * dx(); return s; };
+const exact = () => Math.PI * simpson((x) => f(x) ** 2, 0, B());
+board.create("text", [3.5, 3.1, () => `sum of 14 discs = ${sumDiscs().toFixed(3)}`], { fontSize: 16, color: C.green, fixed: true, visible: on(5, 7, 8) });
+board.create("text", [3.5, 2.7, () => `π∫f² dx = ${exact().toFixed(3)}`], { fontSize: 16, color: C.green, fixed: true, visible: on(5, 7, 8) });
+board.create("text", [3.5, -3.0, () => `∫f dx (signed) = ${(Math.abs(simpson(f, 0, B())) < 5e-4 ? 0 : simpson(f, 0, B())).toFixed(3)}`], { fontSize: 16, color: "#555", fixed: true, visible: on(7, 8) });
+
+onStep((n) => {
+  bval = n >= 6 ? Math.PI : Math.PI / 2;
+  if (n !== 8) PB.setPosition(JXG.COORDS_BY_USER, [bval, 0]);
+  PB.setAttribute({ fixed: n !== 8 });
+  PB.setAttribute({ visible: n >= 6 });
+});
+
+// ---- checks ----
+selftest("pi * integral of (2 cos x)^2 on [0,pi/2] is pi^2", () => approx(Math.PI * simpson((x) => f(x) ** 2, 0, Math.PI / 2), Math.PI ** 2, 1e-9));
+selftest("14 midpoint discs on [0,pi/2] are within 0.1 of pi^2, and the highlighted disc is 1.08", () => {
+  const d = Math.PI / 2 / N, s = Array.from({ length: N }, (_, k) => Math.PI * f((k + 0.5) * d) ** 2 * d).reduce((u, v) => u + v, 0);
+  const x4 = 4.5 * d; return Math.abs(s - Math.PI ** 2) < 0.1 && approx(f(x4), 1.7506, 1e-4) && approx(Math.PI * f(x4) ** 2 * d, 1.08, 5e-3); });
+selftest("|f|^2 = f^2 at 500 random x", () => Array.from({ length: 500 }).every(() => { const x = Math.random() * 3.14; return approx(Math.abs(f(x)) ** 2, f(x) ** 2, 1e-12); }));
+selftest("second configuration: V = 2 pi^2, signed integral of f is 0, f(3pi/4) = -sqrt 2", () =>
+  approx(Math.PI * simpson((x) => f(x) ** 2, 0, Math.PI), 2 * Math.PI ** 2, 1e-9) && Math.abs(simpson(f, 0, Math.PI)) < 1e-9 && approx(f(3 * Math.PI / 4), -Math.SQRT2, 1e-12));
+selftest("highlighted slice in step 6 has x = 3pi/4 (slice 10 of 14 on [0,pi])", () => approx((10.5 * Math.PI) / 14, 3 * Math.PI / 4, 1e-12));
+selftest("Monte-Carlo volume of the solid {sqrt(y^2+z^2) <= |f(x)|}, x in [0,pi], is 2 pi^2 within 3%", () => {
+  let hit = 0; const n = 200000;
+  for (let i = 0; i < n; i++) { const x = Math.random() * Math.PI, y = Math.random() * 4 - 2, z = Math.random() * 4 - 2;
+    if (y * y + z * z <= f(x) ** 2) hit++; }
+  return Math.abs((hit / n) * Math.PI * 16 - 2 * Math.PI ** 2) / (2 * Math.PI ** 2) < 0.03; });
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>

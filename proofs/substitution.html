@@ -1,0 +1,294 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why \int f(g(t))\,g&#x27;(t)\,dt = \int f(x)\,dx: strips that stretch</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>Why $\int f(g(t))\,g'(t)\,dt = \int f(x)\,dx$: strips that stretch</h1>
+<div id="question">Take $x = g(t)$. A new variable $t$ makes the integral $\int_0^1 f(g(t))\,g'(t)\,dt$ look different from $\int f(x)\,dx$. <b>Why are the two integrals equal, and what happens to the limits?</b>
+Colours: $f$ is <span class="blue">blue</span>, a strip of width <span class="teal">$dt$</span> on the $t$-axis is teal, its image on the $x$-axis (width <span class="red">$g'(t)\,dt$</span>) is red, and the area <span class="green">$f(g(t))\,g'(t)\,dt$</span> is green.</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step>Take $f(x) = e^x$ (blue) and $x = g(t) = t^2$ with $t$ from $0$ to $1$. The $t$-axis is the lower line. The $x$-axis carries the graph of $f$. The integral is $\int_0^1 2t\,e^{t^2}\,dt$, where $2t = g'(t)$.</step>
+<step>Cut the $t$-axis from $0$ to $1$ into $8$ equal strips of width <span class="teal">$dt = 0.125$</span>. They are equal on this axis.</step>
+<step>The map $x = g(t)$ carries each strip to the $x$-axis (dashed lines). The images are <i>not equal</i>: they are narrow near $0$ and wide near $1$. Look at the marked strip $t \in [0.5,\ 0.625]$. It lands on $x \in [0.25,\ 0.391]$, with width $0.141$. The slope at its middle is $g'(0.5625) = 1.125$, and $1.125 \cdot 0.125 = 0.141$. So the image has width <span class="red">$g'(t)\,dt$</span>. (This is exact here because $g$ is quadratic. In general it is the limit as $dt \to 0$.)</step>
+<step>Stand a rectangle on each red strip. Its height is <span class="blue">$f(g(t))$</span>, the value of $f$ at the point the strip came from. Its area is <span class="green">$f(g(t))\cdot g'(t)\,dt$</span>. These rectangles fill the area under $f$ from $x = g(0) = 0$ to $x = g(1) = 1$. Their total is $1.709$. The exact area is $e - 1 = 1.718$.</step>
+<step>Use $40$ strips. The total is $1.7179$. We read the same rectangles in two ways:
+$$\sum {\color{#1565c0}f(g(t))}\,{\color{#c62828}g'(t)\,dt} \;\to\; \int_0^1 f(g(t))\,g'(t)\,dt,$$
+$$\sum {\color{#1565c0}f(x)}\,{\color{#c62828}\Delta x} \;\to\; \int_{g(0)}^{g(1)} f(x)\,dx.$$
+They are the same rectangles, so the two integrals are equal.</step>
+<step><b>Second configuration: $g$ decreasing.</b> Take $x = g(t) = 1 - t^2$. As $t$ goes from $0$ to $1$, $x$ goes from $g(0) = 1$ <i>down</i> to $g(1) = 0$. The dashed lines cross over. Now $g'(t) = -2t < 0$, so each red width $g'(t)\,dt$ is <i>negative</i>, and each rectangle has negative area (dashed). The total is $-1.723$ for $8$ strips and tends to $-(e-1)$. The $x$-integral runs from $x = 1$ to $x = 0$:
+$$\int_0^1 f(g(t))\,g'(t)\,dt = \int_{g(0)=1}^{g(1)=0} f(x)\,dx$$ $$= -\int_0^1 f(x)\,dx.$$
+The limits swap. This swap is the minus sign.</step>
+<step payoff><b>Payoff.</b>
+$$\boxed{\int_a^b f\big(g(t)\big)\,g'(t)\,dt = \int_{g(a)}^{g(b)} f(x)\,dx}$$
+Change the limits with the variable: $t = a, b$ become $x = g(a), g(b)$. Check: $\int_0^1 2t\,e^{t^2}dt = \int_0^1 e^x\,dx = e - 1 = 1.718$. ✓ <b>Drag the point on the lower line</b> to move the upper limit $b$.</step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const board = JXG.JSXGraph.initBoard("board", { boundingbox: [-0.4, 3.15, 1.5, -1.3], axis: false, grid: false, keepAspectRatio: false,
+  showCopyright: false, showNavigation: false });
+const YT = -0.75;
+const SEG = board.create("segment", [[0, YT], [1, YT]], { strokeColor: "#555", strokeWidth: 2, fixed: true, highlight: false, visible: at(1) });
+const S = board.create("glider", [1, YT, SEG], { name: "", size: 6, color: C.teal, visible: at(7), label: { visible: false } });
+const cfg = () => (STEP === 6 ? 2 : 1);
+const g = (t) => (cfg() === 1 ? t * t : 1 - t * t);
+const gp = (t) => (cfg() === 1 ? 2 * t : -2 * t);
+const f = Math.exp;
+const N = () => (STEP === 5 ? 40 : STEP === 7 ? 20 : 8);
+const A = 0;
+const B = () => (STEP === 7 ? Math.min(1, Math.max(0.2, S.X())) : 1);
+const Tt = (i) => A + ((B() - A) * i) / N();
+const MAXN = 40;
+const between = (lo, hi) => () => STEP >= lo && STEP <= hi;
+const hl = () => 4; // marked strip
+
+const seg = (p, q, col, w, vis, extra) => board.create("segment", [p, q], { strokeColor: col, strokeWidth: w, fixed: true, highlight: false, visible: vis, ...extra });
+const label = (x, y, txt, col, vis, ax) => board.create("text", [x, y, txt], { color: col, fontSize: 16, fixed: true, visible: vis,
+  anchorX: ax || "middle", anchorY: "middle" });
+const poly = (pts, col, op, vis, dash, w) => board.create("polygon", pts, { fixed: true, highlight: false, vertices: { visible: false },
+  borders: { strokeColor: col, strokeWidth: w || (dash ? 2 : 1), dash: dash || 0 }, fillColor: col, fillOpacity: op, visible: vis });
+const f3 = (v) => v.toFixed(3);
+
+seg([0, 0], [1.4, 0], "#444", 2, at(1), { lastArrow: true });
+board.create("functiongraph", [f, 0, 1], { strokeColor: C.blue, strokeWidth: 3, highlight: false });
+label(1.12, 2.5, "f(x) = eˣ", C.blue, at(1), "left");
+label(-0.12, 0, "x", "#444", at(1)); label(-0.12, YT, "t", "#444", at(1));
+[0, 0.5, 1].forEach((v) => { label(v, YT - 0.2, String(v), "#777", at(1)); seg([v, YT - 0.05], [v, YT + 0.05], "#555", 1, at(1)); });
+label(0.975, 0.14, "1", "#444", at(1)); label(0.5, 0.14, "0.5", "#444", at(1)); label(0.025, 0.14, "0", "#444", at(1));
+
+const xr = (v) => (STEP === 6 ? 1 - v : v);
+for (let i = 0; i < MAXN; i++) {
+  const on = (lo) => () => STEP >= lo && i < N();
+  const shade = i % 2 ? 0.5 : 1;
+  seg([() => Tt(i), YT], [() => Tt(i + 1), YT], i % 2 ? "#4db6ac" : C.teal, 7, on(2));
+  seg([() => g(Tt(i)), 0], [() => g(Tt(i + 1)), 0], i % 2 ? "#ef9a9a" : C.red, 7, on(3));
+  const hgt = () => f(g((Tt(i) + Tt(i + 1)) / 2));
+  const P = [[() => g(Tt(i)), 0], [() => g(Tt(i + 1)), 0], [() => g(Tt(i + 1)), hgt], [() => g(Tt(i)), hgt]];
+  const sgn = () => (g(Tt(i + 1)) - g(Tt(i)) >= 0);
+  poly(P, C.green, i % 2 ? 0.25 : 0.4, () => STEP >= 4 && i < N() && sgn(), 0, 1);
+  poly(P, C.green, i % 2 ? 0.08 : 0.15, () => STEP >= 4 && i < N() && !sgn(), 2, 2);
+}
+for (let i = 0; i <= MAXN; i++) seg([() => Tt(i), YT], [() => g(Tt(i)), 0], "#888", 1, () => STEP >= 3 && i <= N(), { dash: 2 });
+// marked strip (N = 8, config 1)
+seg([() => Tt(hl()), YT - 0.1], [() => Tt(hl() + 1), YT - 0.1], "#000", 3, between(3, 4));
+seg([() => g(Tt(hl())), -0.1], [() => g(Tt(hl() + 1)), -0.1], "#000", 3, between(3, 4));
+
+const T = (y, txt, col, vis) => label(-0.37, y, txt, col, vis, "left");
+const tm = (i) => (Tt(i) + Tt(i + 1)) / 2;
+const St = () => { let s = 0; for (let i = 0; i < N(); i++) s += f(g(tm(i))) * gp(tm(i)) * ((B() - A) / N()); return s; };
+const Sx = () => { let s = 0; for (let i = 0; i < N(); i++) s += f(g(tm(i))) * (g(Tt(i + 1)) - g(Tt(i))); return s; };
+const exact = () => f(g(B())) - f(g(A));
+T(3.0, () => `dt = ${f3((B() - A) / N())}   (${N()} strips)`, C.teal, between(2, 2));
+T(3.0, () => `t: [${f3(Tt(hl()))}, ${f3(Tt(hl() + 1))}] → x: [${f3(g(Tt(hl())))}, ${f3(g(Tt(hl() + 1)))}]   width ${f3(g(Tt(hl() + 1)) - g(Tt(hl())))}`, C.red, between(3, 3));
+T(3.0, () => `Σ f(g(t))·g′(t)·dt = ${f3(St())}`, C.green, at(4));
+T(2.72, () => `Σ f(x)·Δx = ${f3(Sx())}`, C.green, at(4));
+T(2.44, () => `exact ∫ f dx = ${f3(exact())}`, "#222", at(4));
+label(1.0, -1.1, "← drag b", C.teal, at(7), "right");
+
+// ---- checks ----
+const rnd = (a, b) => a + Math.random() * (b - a);
+const N5 = 500;
+const many = (fn) => Array.from({ length: N5 }).every(fn);
+selftest("substitution identity: sum f(g)g' dt = F(g(b)) - F(g(a)), random smooth g, both orientations (500 random)", () => many(() => {
+  const [p, q, s] = [rnd(0.2, 1.5), rnd(0.2, 1.5), Math.random() < 0.5 ? 1 : -1];
+  const gg = (t) => s * (t + p * Math.sin(q * t)) + 1, gg1 = (t) => s * (1 + p * q * Math.cos(q * t));
+  const ff = (x) => Math.cos(x) + 2, FF = (x) => Math.sin(x) + 2 * x, a = rnd(-1, 0), b = rnd(0.2, 1), n = 4000; let sum = 0;
+  for (let i = 0; i < n; i++) { const t = a + ((b - a) * (i + 0.5)) / n; sum += ff(gg(t)) * gg1(t) * ((b - a) / n); }
+  return Math.abs(sum - (FF(gg(b)) - FF(gg(a)))) < 1e-5; }));
+selftest("x-width of a t-strip equals g'(mid) dt for quadratic g (500 random)", () => many(() => { const t = rnd(0, 1), d = rnd(0.001, 0.2);
+  return approx((t + d) ** 2 - t * t, 2 * (t + d / 2) * d, 1e-9) && approx((1 - (t + d) ** 2) - (1 - t * t), -2 * (t + d / 2) * d, 1e-9); }));
+selftest("config 1 numbers: marked strip 0.25 -> 0.391 (0.141 = 1.125 * 0.125); 8-strip total 1.709; 40-strip 1.7179; exact e - 1 = 1.718", () => {
+  const s = STEP; setStep(4); const ok4 = Math.abs(St() - 1.709) < 1e-3 && Math.abs(Sx() - 1.709) < 1e-3 && Math.abs(exact() - (Math.E - 1)) < 1e-12
+    && approx(Tt(4), 0.5) && approx(Tt(5), 0.625) && approx(g(Tt(4)), 0.25) && Math.abs(g(Tt(5)) - 0.390625) < 1e-12 && approx(g(Tt(5)) - g(Tt(4)), 1.125 * 0.125);
+  setStep(5); const ok5 = Math.abs(St() - 1.7179) < 1e-4; setStep(s); return ok4 && ok5 && Math.abs(Math.E - 1 - 1.718) < 1e-3; });
+selftest("config 2 (g = 1 - t^2): g(0) = 1, g(1) = 0, widths negative, 8-strip total -1.723, exact -(e - 1)", () => {
+  const s = STEP; setStep(6); let neg = true; for (let i = 0; i < 8; i++) neg = neg && g(Tt(i + 1)) < g(Tt(i)) && gp(tm(i)) < 0;
+  const ok = neg && approx(g(0), 1) && approx(g(1), 0) && Math.abs(St() + 1.723) < 1e-3 && Math.abs(Sx() + 1.723) < 1e-3 && Math.abs(exact() + (Math.E - 1)) < 1e-12; setStep(s); return ok; });
+selftest("payoff for random b: strips total tends to e^(b^2) - 1 (500 random)", () => many(() => { const b = rnd(0.2, 1), n = 2000; let sum = 0;
+  for (let i = 0; i < n; i++) { const t = ((i + 0.5) * b) / n; sum += 2 * t * Math.exp(t * t) * (b / n); } return Math.abs(sum - (Math.exp(b * b) - 1)) < 1e-6; }));
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>

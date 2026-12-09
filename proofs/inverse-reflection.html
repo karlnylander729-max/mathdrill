@@ -1,0 +1,304 @@
+<!doctype html>
+<!--
+  Visual-proof skeleton. Do not edit built demos by hand: write a
+  <slug>.src.html with <title>, <question>, <steps> (one <step> each) and
+  <script>, then run `uv run build_demo.py`. It fills the {{...}} slots
+  and inlines vendor/ so the file works offline.
+
+  Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
+  for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
+  dark from the system; keep C / .red … for symbols (dark mode maps them).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why (f^{-1})&#x27;(y) = 1/f&#x27;(x): reflect the graph in y = x and flip the slope triangle</title>
+<link rel="stylesheet" href="vendor/jsxgraph.css">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<style>
+  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
+     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
+     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
+  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+    --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
+      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
+    background: var(--bg); color: var(--ink); max-width: 1150px; }
+  a { color: var(--accent); text-decoration: none; }
+  #back { display: inline-block; font-size: 14px; margin-bottom: 8px; }
+  h1 { font-size: 20px; font-weight: 600; color: var(--strong); margin: 0 0 8px; }
+  #question { background: var(--surface); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 0 0 16px; }
+  #main { display: flex; gap: 22px; align-items: flex-start; }
+  #board { width: 660px; height: 500px; border: 1px solid var(--line); border-radius: 6px; flex: none; background: #ffffff; }
+  #panel { flex: 1; min-width: 0; }
+  #nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #nav button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; cursor: pointer;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  #nav button#next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #nav button:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .katex-display { overflow-x: auto; overflow-y: hidden; }
+  #steps { max-height: 520px; overflow-y: auto; }
+  #steps step { display: none; padding: 8px 12px; margin: 0 0 8px; border-radius: 6px; }
+  #steps step.past { display: block; color: var(--muted); font-size: 14px; }
+  #steps step.now { display: block; background: var(--panel); border: 1px solid var(--line); }
+  #steps step[payoff].now { background: var(--surface); border: 0; border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; }
+  #steps step.past b, #steps step.past .katex { color: inherit; }
+  .red { color: #c62828; } .blue { color: #1565c0; } .green { color: #2e7d32; }
+  .orange { color: #ef6c00; } .purple { color: #6a1b9a; } .teal { color: #00838f; } .grey { color: #757575; }
+  input[type=range] { accent-color: var(--accent); }
+  #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
+  #selftest-banner.shown { display: block; }
+  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
+  /* Phone: board on top, steps below. */
+  @media (max-width: 900px) {
+    body { margin: 12px; }
+    #main { flex-direction: column; }
+    #board { width: 100%; height: min(75vw, 500px); }
+    #steps { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div id="selftest-banner" role="alert"></div>
+<a id="back" href="index.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+<h1>Why $(f^{-1})'(y) = 1/f'(x)$: reflect the graph in $y = x$ and flip the slope triangle</h1>
+<div id="question">Let $f$ be injective with inverse $f^{-1}$. <b>How is the slope of the graph of $f^{-1}$ at $y = f(x)$ related to the slope $f'(x)$ of the graph of $f$?</b>
+Colours: the graph of $f$ <span class="blue">blue</span>, the graph of $f^{-1}$ <span class="orange">orange</span>, the mirror line $y = x$ grey. In the slope triangle, the horizontal step $\Delta x$ is <span class="green">green</span> and the vertical step $\Delta y$ is <span class="purple">purple</span>.</div>
+<div id="main">
+  <div id="board" class="jxgbox"></div>
+  <div id="panel">
+    <div id="nav"><button id="prev" type="button">← Back</button><button id="next" type="button">Next →</button><span id="count"></span></div>
+    <div id="steps"><step>Take $f(x) = x^2$ on $[0, 2]$. Draw its <span class="blue">graph</span> and the grey line $y = x$. Mark the point $P = (a, f(a))$ with $a = 1.6$. The inverse is $f^{-1}(y) = \sqrt y$. We want its slope at $y = f(a)$, without using the formula $\sqrt y$.</step>
+<step><b>Reflect.</b> The graph of $f^{-1}$ has the points $(f(x), x)$. Swapping the two coordinates reflects a point in the line $y = x$. Each blue point and its image lie at equal distances from the mirror, on a line at right angles to it. The reflected curve is the <span class="orange">graph of $f^{-1}$</span>. $P = (a, f(a))$ goes to $Q = (f(a), a)$.</step>
+<step><b>The slope triangle of $f$.</b> At $P$, draw the tangent. Step right by <span class="green">$\Delta x$</span>. The tangent rises by <span class="purple">$\Delta y = f'(a)\,\Delta x$</span>. Here $f'(1.6) = 3.2$ and $\Delta x = 0.4$, so $\Delta y = 1.28$.</step>
+<step><b>Flip the triangle.</b> Reflect the whole triangle in $y = x$. Every vertex swaps its coordinates. The <span class="green">horizontal leg</span> becomes <i>vertical</i>. The <span class="purple">vertical leg</span> becomes <i>horizontal</i>. The hypotenuse is the tangent of the orange graph at $Q$. It rises by <span class="green">$\Delta x$</span> over a run of <span class="purple">$\Delta y$</span>. So its slope is
+$$\frac{\text{rise}}{\text{run}} = \frac{{\color{#2e7d32}\Delta x}}{{\color{#6a1b9a}\Delta y}} = \frac{1}{f'(a)} = \frac{1}{3.2} = 0.3125.$$
+The board checks this with a numerical slope of $\sqrt y$ at $y = 2.56$.</step>
+<step><b>Second configuration: decreasing $f$.</b> Take $f(x) = (x-2)^2$ on $[0, 2]$. It decreases, and $f^{-1}(y) = 2 - \sqrt y$. At $a = 0.3$, $f'(a) = -3.4$. The triangle goes right by <span class="green">$0.4$</span> and <i>down</i> by <span class="purple">$1.36$</span>. After the flip, the vertical leg is up by <span class="green">$0.4$</span> and the horizontal leg goes <i>left</i> by <span class="purple">$1.36$</span>. The slope is $\tfrac{0.4}{-1.36} = -0.294 = \tfrac{1}{f'(a)}$. Both slopes are negative, and the sign of $f'$ carries over.</step>
+<step><b>Second configuration: $f' = 0$.</b> Go back to $f(x) = x^2$ and take $a = 0$. The tangent of $f$ is horizontal, so <span class="purple">$\Delta y = 0$</span>. After the flip, the tangent of $f^{-1}$ is <i>vertical</i>. A vertical line has no slope. This matches $1/f'(0) = 1/0$, which is undefined. So $\sqrt y$ has no derivative at $y = 0$. <b>Drag $a$</b> towards $0$ and watch the slope of the orange graph grow without limit.</step>
+<step payoff><b>Payoff.</b> If $f$ is differentiable at $x$, $f'(x) \neq 0$, and $y = f(x)$, then
+$$(f^{-1})'(y) = \frac{1}{f'(x)}.$$
+Check: $f(x) = x^2$ gives $f'(x) = 2x = 2\sqrt y$, so $(\sqrt y)' = \dfrac{1}{2\sqrt y}$. The same result follows from the chain rule on $f^{-1}(f(x)) = x$, but the picture shows why the reciprocal appears: the two slope triangles are one triangle with its legs swapped. <b>Drag $a$.</b></step></div>
+  </div>
+</div>
+<pre id="selftest" hidden></pre>
+
+<script src="vendor/katex.min.js"></script>
+<script src="vendor/auto-render.min.js"></script>
+<script src="vendor/jsxgraphcore.js"></script>
+<script>
+/* Self-test harness, as in demo.html. */
+(function () {
+  const tests = [];
+  const errors = [];
+  window.addEventListener("error", (e) => errors.push(String(e.message || e.error || e)));
+  window.selftest = (name, fn) => tests.push({ name: String(name), fn });
+  window.approx = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b));
+  window.linspace = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? a : a + ((b - a) * i) / (n - 1)));
+
+  window.addEventListener("load", () => {
+    const results = tests.map((t) => {
+      try {
+        const r = t.fn();
+        return { name: t.name, ok: r === true, detail: r === true ? "" : "returned " + String(r) };
+      } catch (err) {
+        return { name: t.name, ok: false, detail: "threw " + String(err) };
+      }
+    });
+    for (const msg of errors) results.push({ name: "uncaught error: " + msg, ok: false, detail: msg });
+    if (tests.length === 0) results.push({ name: "no self-tests registered", ok: false, detail: "" });
+    document.getElementById("selftest").textContent = JSON.stringify({ results });
+    const failed = results.filter((r) => !r.ok);
+    if (failed.length) {
+      const banner = document.getElementById("selftest-banner");
+      banner.textContent = "Self-test failed: " + failed.map((r) => r.name).join("; ");
+      banner.classList.add("shown");
+    }
+  });
+})();
+
+/* Stepper. */
+const C = { red: "#c62828", blue: "#1565c0", green: "#2e7d32", orange: "#ef6c00",
+            purple: "#6a1b9a", teal: "#00838f", grey: "#757575" };
+const STEP_ELS = [...document.querySelectorAll("#steps > step")];
+const STEP_FNS = [];
+let STEP = 1;
+const at = (n) => () => STEP >= n;
+const only = (n) => () => STEP === n;
+const upto = (n) => () => STEP <= n;
+const onStep = (fn) => STEP_FNS.push(fn);
+
+function setStep(n) {
+  STEP = Math.max(1, Math.min(STEP_ELS.length, n));
+  STEP_ELS.forEach((el, i) => {
+    el.className = i + 1 < STEP ? "past" : i + 1 === STEP ? "now" : "";
+  });
+  document.getElementById("count").textContent = `Step ${STEP} of ${STEP_ELS.length}`;
+  document.getElementById("prev").disabled = STEP === 1;
+  document.getElementById("next").disabled = STEP === STEP_ELS.length;
+  const box = document.getElementById("steps"), now = STEP_ELS[STEP - 1];
+  box.scrollTop = now.offsetTop - box.offsetTop - box.clientHeight + now.offsetHeight + 8;
+  STEP_FNS.forEach((fn) => fn(STEP));
+  Object.values(JXG.boards).forEach((b) => b.fullUpdate());
+}
+
+document.getElementById("prev").addEventListener("click", () => setStep(STEP - 1));
+document.getElementById("next").addEventListener("click", () => setStep(STEP + 1));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") setStep(STEP + 1);
+  if (e.key === "ArrowLeft") setStep(STEP - 1);
+});
+
+selftest("every step renders without an error", () => {
+  const start = STEP;
+  for (let n = 1; n <= STEP_ELS.length; n++) setStep(n);
+  setStep(start);
+  return STEP_ELS.length >= 3 || `only ${STEP_ELS.length} steps`;
+});
+</script>
+<script>
+/* ---- demo ---- */
+const fn = (p) => (typeof p === "function" ? p : () => p);
+const mkP = (p) => { const f = fn(p); return board.create("point", [() => f()[0], () => f()[1]], { visible: false, fixed: true, withLabel: false }); };
+const poly = (pts, o) => board.create("polygon", pts.map(mkP), { fixed: true, highlight: false, vertices: { visible: false },
+  borders: { strokeColor: o.stroke || "#666", strokeWidth: o.sw || 1, dash: o.dash || 0 }, ...o });
+const label = (x, y, txt, col, vis, fs) => board.create("text", [x, y, txt], { color: col, fontSize: fs || 15, fixed: true, visible: vis, anchorX: "middle", anchorY: "middle" });
+const seg = (p, q, col, w, vis, o) => board.create("segment", [mkP(p), mkP(q)], { strokeColor: col, strokeWidth: w || 3, fixed: true, highlight: false, visible: vis, ...o });
+const arc = (c, r, a0, a1, col, vis) => { const f = fn(c); return board.create("curve", [(t) => f()[0] + r * Math.cos(t), (t) => f()[1] + r * Math.sin(t), a0, a1],
+  { strokeColor: col, strokeWidth: 2, fixed: true, highlight: false, visible: vis }); };
+const dot = (p, col, vis, sz) => board.create("point", [() => fn(p)()[0], () => fn(p)()[1]], { name: "", size: sz || 4, color: col, fixed: true, highlight: false, visible: vis, withLabel: false });
+// label at the middle of p-q, pushed off by `off` along the left normal of p->q
+const sl = (p, q, off, txt, col, vis, fs) => { const f = fn(p), g = fn(q);
+  const m = () => { const o = typeof off === "function" ? off() : off, a = f(), b = g(), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [(a[0] + b[0]) / 2 - o * dy / L, (a[1] + b[1]) / 2 + o * dx / L]; };
+  return label(() => m()[0], () => m()[1], txt, col, vis, fs); };
+const rnd = (a, b) => a + Math.random() * (b - a);
+const mkBoard = (bb, axis) => JXG.JSXGraph.initBoard("board", { boundingbox: bb, axis: !!axis, keepAspectRatio: true, showCopyright: false, showNavigation: false });
+const between = (lo, hi) => () => STEP >= lo && STEP <= hi;
+const board = mkBoard([-2.6, 5.0, 5.0, -0.8], false);
+const labelL = (x, y, txt, col, vis, fs) => board.create("text", [x, y, txt], { color: col, fontSize: fs || 15, fixed: true, visible: vis, anchorX: "left", anchorY: "middle" });
+const sl2 = board.create("slider", [[2.8, -0.5], [4.7, -0.5], [0, 1.6, 2]], { name: "", withLabel: false, visible: false, snapWidth: 0.01, baseline: { strokeColor: C.blue }, highline: { strokeColor: C.blue }, fillColor: C.blue, strokeColor: C.blue });
+const H = 0.4;
+const cfg2 = () => STEP === 5;
+const F = (x) => (cfg2() ? (x - 2) ** 2 : x * x);
+const Fp = (x) => (cfg2() ? 2 * (x - 2) : 2 * x);
+const Ginv = (y) => (cfg2() ? 2 - Math.sqrt(y) : Math.sqrt(y));
+const A = () => (STEP === 5 ? 0.3 : STEP === 6 && sl2.Value() === 1.6 ? 0 : sl2.Value());
+const swap = (p) => [p[1], p[0]];
+const P = () => [A(), F(A())], Q = () => swap(P());
+const m = () => Fp(A());
+// triangle at P: right by H, then up by m*H (on the tangent); and its reflection
+const T1 = () => [P(), [P()[0] + H, P()[1]], [P()[0] + H, P()[1] + m() * H]];
+const T2 = () => T1().map(swap);
+
+seg([-1.1, 0], [4.9, 0], "#bbb", 1, true); seg([0, -0.4], [0, 4.1], "#bbb", 1, true);
+seg([-0.4, -0.4], [4.1, 4.1], "#999", 1.5, true, { dash: 2 }); label(3.75, 4.0, "y = x", "#777", true, 14);
+board.create("curve", [(t) => t, (t) => F(t), 0, 2], { strokeColor: C.blue, strokeWidth: 4, highlight: false });
+board.create("curve", [(t) => F(t), (t) => t, 0, 2], { strokeColor: C.orange, strokeWidth: 4, highlight: false, visible: at(2) });
+// step 2: sample point pairs
+[0.3, 0.7, 1.1, 1.9].forEach((t) => {
+  seg(() => [t, F(t)], () => [F(t), t], "#bbb", 1.2, between(2, 2), { dash: 2 });
+  dot(() => [t, F(t)], C.blue, between(2, 2), 3); dot(() => [F(t), t], C.orange, between(2, 2), 3);
+});
+seg(P, Q, "#999", 1.5, between(2, 2), { dash: 2 });
+dot(P, C.blue, true, 6); dot(Q, C.orange, at(2), 6);
+label(() => P()[0] - 0.22, () => P()[1] + 0.1, "P", C.blue, () => A() > 0.15, 16);
+label(() => Q()[0] + 0.15, () => Q()[1] - 0.3, "Q", C.orange, () => STEP >= 2 && A() > 0.15, 16);
+label(() => (cfg2() ? 0.95 : 1.45), () => (cfg2() ? 2.4 : 3.1), "f", C.blue, true, 18); label(() => (cfg2() ? 3.75 : 3.7), () => (cfg2() ? 0.3 : 1.55), "f⁻¹", C.orange, at(2), 18);
+// triangle of f (step 3+) and the flipped triangle (step 4+)
+const tri = (T, vis) => {
+  poly([() => T()[0], () => T()[1], () => T()[2]], { fillColor: "#999", fillOpacity: 0.12, stroke: "#444", sw: 1.5, visible: vis });
+};
+tri(T1, at(3)); tri(T2, at(4));
+const leg = (T, i, j, col, vis) => seg(() => T()[i], () => T()[j], col, 5, vis);
+leg(T1, 0, 1, C.green, at(3)); leg(T1, 1, 2, C.purple, at(3));
+leg(T2, 0, 1, C.green, at(4)); leg(T2, 1, 2, C.purple, at(4));
+// tangent lines through the two points (steps 3-6), long dashed
+const ext = 1.2;
+seg(() => [P()[0] - ext * H, P()[1] - ext * H * m()], () => [P()[0] + 2 * H + ext * H, P()[1] + (2 * H + ext * H) * m()], C.blue, 1.5, at(3), { dash: 3, strokeOpacity: 0.7 });
+// readouts, top left
+const f3 = (v) => v.toFixed(3);
+const numSlope = () => { const y = F(A()), e = 1e-6; return (Ginv(y + e) - Ginv(y - e)) / (2 * e); };
+const flat = () => Math.abs(m()) < 1e-9;
+labelL(-2.5, 4.75, () => `a = ${A().toFixed(2)}     f′(a) = ${m().toFixed(2)}`, C.blue, at(3), 16);
+labelL(-2.5, 4.45, () => `Δx = ${H.toFixed(2)}     Δy = ${(m() * H).toFixed(2)}`, "#222", between(3, 3), 16);
+labelL(-2.5, 4.45, () => `slope of f⁻¹ = 1/f′(a) = ${flat() ? "undefined" : f3(1 / m())}`, C.orange, at(4), 16);
+labelL(-2.5, 4.15, () => `numerical slope = ${flat() ? "vertical" : f3(numSlope())}`, "#222", at(4), 16);
+// labels on the triangles (steps 3-4): green and purple legs
+label(() => (T1()[0][0] + T1()[1][0]) / 2, () => T1()[0][1] - 0.15, "Δx", C.green, () => STEP === 3 && A() > 0.15, 15);
+label(() => T1()[1][0] + 0.2, () => (T1()[1][1] + T1()[2][1]) / 2, "Δy", C.purple, () => STEP === 3 && A() > 0.15, 15);
+label(() => T2()[0][0] - 0.2, () => (T2()[0][1] + T2()[1][1]) / 2, "Δx", C.green, () => STEP >= 4 && STEP !== 6 && A() > 0.15, 15);
+label(() => (T2()[1][0] + T2()[2][0]) / 2, () => T2()[1][1] + 0.15, "Δy", C.purple, () => STEP >= 4 && STEP !== 6 && A() > 0.15, 15);
+onStep((n) => { sl2.setAttribute({ visible: n === 6 || n === 7 }); if (n <= 4) sl2.setValue(1.6); if (n === 6) sl2.setValue(0); if (n === 7) sl2.setValue(1.6); });
+label(2.5, -0.5, "a", C.blue, () => STEP >= 6, 15);
+
+// ---- checks ----
+const withCfg = (c, fn) => { const s = STEP; setStep(c ? 5 : 1); const r = fn(); setStep(s); return r; };
+selftest("reflection swaps coordinates: midpoint on y = x and the join is perpendicular to it (500 random points)", () =>
+  Array.from({ length: 500 }).every(() => { const p = [rnd(-3, 3), rnd(-3, 3)], q = swap(p);
+    return approx((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 1e-12) && Math.abs((q[0] - p[0]) + (q[1] - p[1])) < 1e-12; }));
+selftest("the swapped graph is the graph of the inverse: Ginv(F(t)) = t, in both configurations (500 random t in [0,2])", () =>
+  [false, true].every((c) => withCfg(c, () => Array.from({ length: 500 }).every(() => { const t = rnd(0, 2); return approx(Ginv(F(t)), t, 1e-9); }))));
+selftest("slope of the inverse by symmetric difference quotient equals 1/f'(x) (500 random x, both configurations)", () =>
+  [false, true].every((c) => withCfg(c, () => Array.from({ length: 500 }).every(() => { const x = rnd(0.05, 1.95), y = F(x), e = 1e-6;
+    if (Math.abs(Fp(x)) < 0.05) return true; return Math.abs((Ginv(y + e) - Ginv(y - e)) / (2 * e) - 1 / Fp(x)) < 1e-4 * Math.max(1, Math.abs(1 / Fp(x))); }))));
+selftest("flipped triangle: swapped vertices have legs (0,H) and (mH,0), slope H/(mH) = 1/m (500 random a, both configurations)", () =>
+  [false, true].every((c) => withCfg(c, () => Array.from({ length: 500 }).every(() => { const a = rnd(0.05, 1.95); if (Math.abs(Fp(a)) < 0.05) return true;
+    const p = [a, F(a)], mm = Fp(a), t = [p, [p[0] + H, p[1]], [p[0] + H, p[1] + mm * H]].map(swap);
+    const rise = t[2][1] - t[1][1] + (t[1][1] - t[0][1]), run = t[2][0] - t[0][0];
+    return approx(t[1][0], t[0][0]) && approx(t[1][1] - t[0][1], H, 1e-12) && approx(run, mm * H, 1e-12) && approx(rise / run, 1 / mm, 1e-9); }))));
+selftest("worked numbers: a=1.6 gives f'=3.2, 1/3.2 = 0.3125, Dy = 1.28; cfg 2 at a=0.3: f' = -3.4, Dy = -1.36, slope -0.294", () =>
+  withCfg(false, () => approx(Fp(1.6), 3.2) && approx(1 / Fp(1.6), 0.3125) && approx(Fp(1.6) * H, 1.28) && approx(F(1.6), 2.56))
+  && withCfg(true, () => approx(Fp(0.3), -3.4) && approx(Fp(0.3) * H, -1.36) && Math.abs(1 / Fp(0.3) + 0.29412) < 1e-4 && Fp(0.3) < 0 && 1 / Fp(0.3) < 0 && approx(F(0.3), 2.89)));
+selftest("f' = 0 at x = 0: the swapped tangent direction (1,0)->(0,1) is vertical; sqrt slope 1/(2 sqrt y) grows without bound", () =>
+  withCfg(false, () => Fp(0) === 0 && swap([1, 0])[0] === 0 && 1 / (2 * Math.sqrt(1e-8)) > 1e3) && approx(1 / (2 * Math.sqrt(4)), 1 / Fp(2)));
+selftest("step 5 is the decreasing configuration, step 6 uses a = 0", () => { const s = STEP; setStep(5); const ok = cfg2() && approx(A(), 0.3); setStep(6); const ok2 = approx(A(), 0); setStep(s); return ok && ok2; });
+</script>
+<script>
+/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
+   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
+const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
+function darkOf(rgb) {
+  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
+  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
+  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
+}
+const DARKENED = new WeakMap();
+function recolour(root) {
+  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
+    if (el.closest("#board")) return;
+    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
+    const now = getComputedStyle(el).color;
+    if (DARKENED.get(el) === now) return;
+    const out = darkOf(now);
+    el.style.color = out;
+    DARKENED.set(el, getComputedStyle(el).color);
+  });
+}
+setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
+if (typeof renderMathInElement === "function") {
+  renderMathInElement(document.body, {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\(", right: "\\)", display: false },
+      { left: "\\[", right: "\\]", display: true },
+    ],
+    ignoredClasses: ["jxgbox"],
+    throwOnError: false,
+  });
+}
+if (DARK) {
+  recolour(document.body);
+  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
+}
+</script>
+</body>
+</html>
