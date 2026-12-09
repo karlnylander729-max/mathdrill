@@ -7,8 +7,8 @@
 
   Script helpers: STEP (current step, from 1), at(n) / only(n) / upto(n)
   for JSXGraph `visible:` functions, onStep(fn), setStep(n), C (palette).
-  Open with #step=N to start on step N. Colours: A White Whale tokens, light or
-  dark from the system; keep C / .red … for symbols (dark mode maps them).
+  Open with #step=N to start on step N. Colours: A White Whale tokens, light
+  theme always; keep C / .red … for symbols.
 -->
 <html lang="en">
 <head>
@@ -18,15 +18,10 @@
 <link rel="stylesheet" href="vendor/jsxgraph.css">
 <link rel="stylesheet" href="vendor/katex.min.css">
 <style>
-  /* A White Whale tokens: ink, grey and one accent; the light/dark theme follows the system.
-     Symbol colours (C, .red …) stay distinct: in dark mode the board is shown through
-     invert + hue-rotate(180deg), and the same transform recolours coloured text (darkOf). */
-  :root { color-scheme: light dark; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
+  /* A White Whale tokens, light theme always (Karl's choice): ink, grey and one accent.
+     Symbol colours (C, .red …) stay distinct. */
+  :root { color-scheme: light; --bg: #ffffff; --panel: #fafafc; --surface: #f1f1f6; --ink: #111118; --strong: #0b0b10;
     --muted: #55556a; --line: #c9c9d6; --accent: #1d3fa8; --on-accent: #ffffff; --clash: #c22d45; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #0e0e12; --panel: #15151c; --surface: #1c1c26; --ink: #dcdce6; --strong: #f0f0f6;
-      --muted: #8e8ea2; --line: #3a3a4e; --accent: #8fa6ff; --on-accent: #0e0e12; --clash: #ff7a8a; }
-  }
   * { box-sizing: border-box; }
   body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 20px 32px;
     background: var(--bg); color: var(--ink); max-width: 1150px; }
@@ -56,7 +51,6 @@
   input[type=range] { accent-color: var(--accent); }
   #selftest-banner { display: none; background: var(--clash); color: var(--on-accent); padding: 10px 14px; font-weight: 600; margin-bottom: 12px; border-radius: 6px; }
   #selftest-banner.shown { display: block; }
-  @media (prefers-color-scheme: dark) { #board { background: #eaeaea; filter: invert(1) hue-rotate(180deg); } }
   /* Phone: board on top, steps below. */
   @media (max-width: 900px) {
     body { margin: 12px; }
@@ -280,26 +274,6 @@ selftest("second configuration: a=3, b=1/2: ln a = A + ln(ab), A = area [1/2,1] 
 selftest("stretch by 1/2 maps [1,3] onto [1/2,3/2]", () => approx(0.5 * 1, 0.5) && approx(0.5 * 3, 1.5));
 </script>
 <script>
-/* Dark mode: give coloured text (palette classes, KaTeX \color, inline styles) the colour the board
-   shows through invert + hue-rotate(180deg), so text and picture match. sRGB, as CSS filters use. */
-const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
-function darkOf(rgb) {
-  const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => 1 - v / 255);
-  const ch = (v) => Math.round(255 * Math.min(1, Math.max(0, v)));
-  return `rgb(${ch(-0.574 * r + 1.43 * g + 0.144 * b)}, ${ch(0.426 * r + 0.43 * g + 0.144 * b)}, ${ch(0.426 * r + 1.43 * g - 0.856 * b)})`;
-}
-const DARKENED = new WeakMap();
-function recolour(root) {
-  root.querySelectorAll(".red, .blue, .green, .orange, .purple, .teal, .grey, [style*='color']").forEach((el) => {
-    if (el.closest("#board")) return;
-    if (el.hasAttribute("style") && !el.className && !/(^|;)\s*color\s*:/.test(el.getAttribute("style"))) return;
-    const now = getComputedStyle(el).color;
-    if (DARKENED.get(el) === now) return;
-    const out = darkOf(now);
-    el.style.color = out;
-    DARKENED.set(el, getComputedStyle(el).color);
-  });
-}
 setStep(Number((location.hash.match(/step=(\d+)/) || [])[1] || 1));
 if (typeof renderMathInElement === "function") {
   renderMathInElement(document.body, {
@@ -312,10 +286,6 @@ if (typeof renderMathInElement === "function") {
     ignoredClasses: ["jxgbox"],
     throwOnError: false,
   });
-}
-if (DARK) {
-  recolour(document.body);
-  new MutationObserver(() => recolour(document.body)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });
 }
 </script>
 </body>

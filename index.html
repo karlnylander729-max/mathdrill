@@ -5,10 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Drill">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e0e12" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff">
 <title>Drill</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.19.0/katex.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.19.0/katex.min.js"></script>
@@ -2710,16 +2709,12 @@ const wordCount = s => s.split(/\s+/).filter(Boolean).length;
 </script>
 
 <style>
-  /* A White Whale colour way (awhitewhale.com): ink, grey and one accent; light or dark follows the system.
+  /* A White Whale colour way (awhitewhale.com): ink, grey and one accent; always the light theme (Karl's choice).
      good/bad keep their meaning in the site's own green and red. */
-  :root { color-scheme: light dark;
+  :root { color-scheme: light;
     --bg: #ffffff; --panel: #f1f1f6; --key: #e6e6ef; --field: #fafafc; --line: #c9c9d6; --base: #b4b4c6; --bar: #f6f6fa;
     --ink: #111118; --strong: #0b0b10; --muted: #55556a; --accent: #1d3fa8; --on-accent: #ffffff;
     --good: #1f7a5c; --bad: #c22d45; --bad-bg: #f8d7dc; --warm: #fbf1dc; }
-  @media (prefers-color-scheme: dark) { :root {
-    --bg: #0e0e12; --panel: #1c1c26; --key: #22222d; --field: #1a1a23; --line: #30303f; --base: #4a4a5e; --bar: #0b0b0f;
-    --ink: #dcdce6; --strong: #f0f0f6; --muted: #8e8ea2; --accent: #8fa6ff; --on-accent: #0e0e12;
-    --good: #3fae88; --bad: #ff7a8a; --bad-bg: #3a1a22; --warm: #2a2418; } }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-text-size-adjust: 100%; }
   body { padding: env(safe-area-inset-top) 12px 0; min-height: 100dvh; }
@@ -6177,13 +6172,13 @@ function installMeta() {
   const c = document.createElement('canvas');
   c.width = c.height = 512;
   const g = c.getContext('2d');
-  g.fillStyle = '#0e0e12'; g.fillRect(0, 0, 512, 512);
-  g.fillStyle = '#8fa6ff'; g.font = 'bold 300px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 512, 512);
+  g.fillStyle = '#1d3fa8'; g.font = 'bold 300px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText('∑', 256, 270);
   const icon = c.toDataURL('image/png'), link = (rel, href) => Object.assign(document.head.appendChild(document.createElement('link')), { rel, href });
   link('apple-touch-icon', icon);
   link('icon', icon);
-  const manifest = { name: 'Drill', short_name: 'Drill', display: 'standalone', background_color: '#0e0e12', theme_color: '#0e0e12',
+  const manifest = { name: 'Drill', short_name: 'Drill', display: 'standalone', background_color: '#ffffff', theme_color: '#ffffff',
     start_url: location.href.split('#')[0], scope: location.href.replace(/[^/]*$/, ''), icons: [{ src: icon, sizes: '512x512', type: 'image/png' }] };
   link('manifest', 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest)));
 }
